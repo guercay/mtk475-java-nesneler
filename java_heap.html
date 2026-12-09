@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java'da Heap (Öbek) Bellek — Kısa Etkileşimli Giriş</title>
+<style>
+:root{
+  --bg:#f6f6f2; --card:#fff; --ink:#1d232b; --muted:#5d6670; --line:#d9dcd6;
+  --blue:#2f6fb0; --blue-l:#e5eff9; --green:#2e8b57; --green-l:#e3f4ea;
+  --orange:#d9822b; --orange-l:#fdf0e1; --purple:#7b4fb3; --purple-l:#f1eaf9;
+  --teal:#13878a; --teal-l:#e0f3f3; --red:#c43c3c; --red-l:#fbe7e7; --yellow-l:#fff6d6;
+  --code:#1f2530; --code-ink:#e6e9ee; --java:#b0592a;
+  --mono: ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header.top{background:linear-gradient(120deg,#5a2d14,#1f2b38);color:#fff;padding:28px 20px 22px}
+header.top .wrap{max-width:1180px;margin:0 auto}
+header.top h1{margin:0 0 4px;font-size:30px}
+header.top p{margin:0;color:#e3d3c7}
+nav.toc{position:sticky;top:0;z-index:30;background:#ffffffee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{max-width:1180px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:6px 12px}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:13.5px;padding:6px 9px;border-radius:6px}
+nav.toc a:hover{background:var(--orange-l)}
+main{max-width:1180px;margin:0 auto;padding:10px 16px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:22px 0;scroll-margin-top:56px}
+h2{margin:0 0 10px;font-size:24px}
+h2 .num{color:var(--java);margin-right:8px}
+h3{margin:22px 0 8px;font-size:19px}
+p{margin:8px 0}
+code,.mono{font-family:var(--mono);font-size:.92em}
+p code,li code,td code,.note code{background:#eef0ec;padding:1px 5px;border-radius:4px}
+pre.code{background:var(--code);color:var(--code-ink);padding:12px 14px;border-radius:8px;overflow-x:auto;font:13.5px/1.55 var(--mono);margin:10px 0}
+pre.code .c{color:#8fa1b3} pre.code .k{color:#f0a36b} pre.code .s{color:#a8d08d} pre.code .t{color:#7fc8f8}
+pre.err{background:#2a1416;color:#ffc9c9;padding:10px 14px;border-radius:8px;font:12.5px/1.5 var(--mono);overflow-x:auto;margin:8px 0;white-space:pre}
+.note{border-left:4px solid var(--blue);background:var(--blue-l);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.note.warn{border-color:var(--orange);background:var(--orange-l)}
+.note.ok{border-color:var(--green);background:var(--green-l)}
+.note.pur{border-color:var(--purple);background:var(--purple-l)}
+.note b.t{display:block;margin-bottom:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:880px){.grid2{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fcfcfa}
+button{font:inherit;font-size:14px;border:1px solid #b9c0c8;background:#fff;color:var(--ink);padding:6px 12px;border-radius:7px;cursor:pointer}
+button:hover{background:#f0f3f6}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.pri:hover{background:#255d95}
+button.code{font-family:var(--mono);font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type=text],input[type=number],select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #b9c0c8;border-radius:7px}
+input[type=number]{width:90px}
+label.small{font-size:13px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+table.t{border-collapse:collapse;width:100%;font-size:14.5px;margin:10px 0}
+table.t th,table.t td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+table.t th{background:#f0f2ee}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:600}
+.pill.g{background:var(--green-l);color:var(--green)} .pill.r{background:var(--red-l);color:var(--red)}
+.pill.o{background:var(--orange-l);color:#a85f14} .pill.b{background:var(--blue-l);color:var(--blue)}
+.muted{color:var(--muted)}
+.fb{margin-top:6px;padding:8px 12px;border-radius:8px;display:none}
+.fb.show{display:block} .fb.good{background:var(--green-l)} .fb.bad{background:var(--red-l)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.opts button.right{background:var(--green-l);border-color:var(--green)}
+.opts button.wrong{background:var(--red-l);border-color:var(--red)}
+.console{background:#10151b;color:#cfe8cf;font:12.5px/1.5 var(--mono);border-radius:8px;padding:8px 10px;min-height:40px;max-height:200px;overflow:auto;white-space:pre-wrap}
+.console .e{color:#ff9e9e}
+.msg{min-height:48px;padding:10px 12px;border-radius:8px;background:var(--yellow-l);border:1px solid #efe1a6;font-size:14.5px}
+.msg.ok{background:var(--green-l);border-color:#b9dfc8} .msg.err{background:var(--red-l);border-color:#efc1c1}
+
+/* UML */
+.uml{display:inline-block;border:2px solid #33404d;border-radius:4px;font:13.5px/1.45 var(--mono);background:#fff;min-width:260px;vertical-align:top}
+.uml div{padding:5px 10px;border-top:1.5px solid #33404d}
+.uml div:first-child{border-top:none;text-align:center;font-weight:700;background:#f3ece6}
+.uml u{text-decoration:underline}
+.objuml{display:inline-block;border:2px solid var(--blue);border-radius:4px;font:13px/1.45 var(--mono);background:var(--blue-l);margin:6px}
+.objuml div{padding:4px 10px} .objuml div:first-child{border-bottom:1.5px solid var(--blue);text-decoration:underline;font-weight:600}
+
+/* nesne fabrikası */
+.objs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.objcard{border:2px solid var(--blue);border-radius:8px;background:var(--blue-l);padding:8px 12px;font:13px/1.55 var(--mono);min-width:210px;position:relative;animation:pop .35s}
+.objcard .nm{font-weight:700;color:var(--blue)}
+.objcard .x{position:absolute;top:4px;right:6px;border:none;background:none;padding:0 4px;cursor:pointer;color:var(--muted)}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+
+/* bellek görselleştirici */
+.mem{position:relative;display:grid;grid-template-columns:minmax(200px,1fr) minmax(220px,1.2fr);gap:40px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fbfcfd;min-height:180px}
+.mem .colh{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.frame{border:1.5px solid #55606b;border-radius:8px;margin-bottom:10px;background:#fff}
+.frame.act{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange-l)}
+.frame .fh{font:12px var(--mono);padding:3px 8px;background:#eef1f4;border-bottom:1px solid #cfd5db;border-radius:7px 7px 0 0}
+.frame.act .fh{background:var(--orange-l)}
+.var{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:4px 8px;font:13px var(--mono);border-top:1px dashed #e1e4e8}
+.var:first-of-type{border-top:none}
+.var .ty{color:var(--muted);font-size:11.5px}
+.var .vl{min-width:56px;text-align:right;padding:2px 8px;border-radius:5px;background:#f4f6f8}
+.var.hl .vl{background:#fff1b8}
+.var .ref{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--blue)}
+.var .nul{color:var(--red);font-weight:600}
+.heapobj{border:2px solid var(--blue);border-radius:8px;background:var(--blue-l);margin-bottom:12px;font:13px var(--mono);transition:opacity .3s}
+.heapobj .oh{padding:3px 8px;border-bottom:1px solid #9fbfe0;font-weight:700;color:var(--blue);display:flex;justify-content:space-between}
+.heapobj .of{padding:3px 8px}
+.heapobj.garb{opacity:.45;border-style:dashed;border-color:#888;background:#f2f2f2}
+.heapobj.garb .oh{color:#666}
+.heapobj.hl{box-shadow:0 0 0 3px #f5d76e}
+.staticbox{border:2px solid var(--purple);background:var(--purple-l);border-radius:8px;padding:4px 8px;font:13px var(--mono);margin-bottom:12px}
+.mem svg.arrows{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.stepper{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-top:10px}
+@media (max-width:980px){.stepper{grid-template-columns:1fr}}
+.codepanel{background:var(--code);color:var(--code-ink);border-radius:8px;font:12.8px/1.55 var(--mono);padding:8px 0;overflow:auto;max-height:420px}
+.codepanel div{white-space:pre;padding:0 12px}
+.codepanel div.hl{background:#3d4a2a;box-shadow:inset 4px 0 0 #c5e26b}
+.codepanel .ln{display:inline-block;width:24px;color:#6c7886;user-select:none}
+.stepbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.stepbar .count{font-size:13px;color:var(--muted)}
+
+/* erişim matrisi */
+table.acc td.cell{text-align:center;cursor:pointer;font-weight:700;font-size:18px;user-select:none}
+table.acc td.cell:hover{outline:2px solid var(--blue)}
+table.acc td.cell.y{background:var(--green-l);color:var(--green)}
+table.acc td.cell.n{background:var(--red-l);color:var(--red)}
+table.acc td.cell.q{background:#fafafa;color:#bbb}
+table.acc td.cell.sel{outline:3px solid var(--orange)}
+.pkg{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
+.pkg .box{border:2px dashed #8a96a3;border-radius:10px;padding:8px 12px;min-width:230px}
+.pkg .box b{font-family:var(--mono)}
+.pkg .cls{border:1.5px solid #55606b;border-radius:6px;padding:4px 8px;margin:6px 0;font:13px var(--mono);background:#fff;cursor:pointer}
+.pkg .cls.on{background:var(--orange-l);border-color:var(--orange)}
+
+/* derlenir mi kartları */
+.cq{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fcfcfa}
+.cq pre.code{margin:6px 0}
+.qnum{font-weight:700;color:var(--java);margin-right:6px}
+.quiz .q{border-top:1px solid var(--line);padding:14px 0} .quiz .q:first-child{border-top:none}
+.score{font-weight:700}
+.rnd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.rnd span{font:13px var(--mono);padding:3px 8px;border-radius:6px;background:#eef1f4}
+.rnd.same span{background:var(--green-l)}
+.plane{border:1px solid var(--line);border-radius:10px;background:#fbfcfd;cursor:crosshair;display:block}
+footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
+
+/* ---- ek stiller ---- */
+.mem.three{grid-template-columns:minmax(170px,1fr) minmax(150px,.9fr) minmax(170px,1fr)}
+@media (max-width:760px){.mem.three{grid-template-columns:1fr 1fr 1fr;gap:18px}}
+.heapobj.arr{border-color:var(--teal);background:var(--teal-l)}
+.heapobj.arr .oh{color:var(--teal);border-bottom-color:#9fd3d4}
+.heapobj.str{border-color:#9a7b2c;background:#fbf4e1}
+.heapobj.str .oh{color:#7d6220}
+.heapobj.dt{border-color:var(--purple);background:var(--purple-l)}
+.heapobj.dt .oh{color:var(--purple)}
+.of.rf{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.of .ref{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--blue)}
+.of .nul{color:var(--red);font-weight:600}
+.of.hl{background:#fff1b8}
+.var .vl{overflow-wrap:anywhere;font-size:12.5px}
+/* kapsam gezgini */
+.scopecode{background:var(--code);color:var(--code-ink);border-radius:8px;font:13.5px/1.75 var(--mono);padding:8px 0;overflow-x:auto}
+.scopecode div{white-space:pre;padding:0 12px;border-left:4px solid transparent}
+.scopecode div.in{background:#24423a;border-left-color:#5fd4a8}
+.scopecode div.sh{background:#4a2a2a;border-left-color:#ff8d8d}
+.scopecode div.decl{background:#3d4a2a;border-left-color:#c5e26b}
+.scopecode .ln{display:inline-block;width:24px;color:#6c7886;user-select:none}
+.scopecode .u{border-bottom:2px dotted #f5d76e;cursor:pointer;border-radius:2px}
+.scopecode .u:hover,.scopecode .u.on{background:#f5d76e;color:#1f2530}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{font:12.5px var(--mono);padding:4px 9px}
+.chips button .k{font:11px system-ui;color:var(--muted);margin-left:5px}
+.chips button.on .k{color:#ddd}
+.chain{font:14px var(--mono);background:#eef1f4;border-radius:8px;padding:8px 12px;margin:8px 0;word-break:break-all}
+.chain .seg{background:var(--blue-l);border-radius:4px;padding:1px 3px}
+.verdict{display:flex;gap:8px;flex-wrap:wrap}
+
+.analogy{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.analogy{grid-template-columns:1fr}}
+.analogy .card h4{margin:0 0 4px;font-size:17px}
+.sortitem{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;background:#fff;flex-wrap:wrap}
+.sortitem code{font-size:13.5px}
+.sortitem .btns{display:flex;gap:6px}
+.sortitem.good{background:var(--green-l);border-color:#9fd2b3}
+.sortitem.bad{background:var(--red-l);border-color:#e6a9a9}
+.sortitem .why{flex-basis:100%;font-size:13.5px;color:var(--ink);display:none}
+.sortitem.good .why,.sortitem.bad .why{display:block}
+.cap{height:14px;background:#e9ecef;border-radius:7px;overflow:hidden;margin:4px 0 8px}
+.cap div{height:100%;background:var(--blue);transition:width .3s}
+.cap div.full{background:var(--red)}
+.heapobj.mark{box-shadow:0 0 0 3px #5fd4a8;background:#e3f7ef}
+.big{font-size:28px;font-weight:700;color:var(--java)}
+.layout-fig{display:grid;grid-template-columns:1fr 2fr;gap:14px;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfcfd}
+@media (max-width:820px){.layout-fig{grid-template-columns:1fr}}
+.layout-fig .zone{border:2px solid #55606b;border-radius:8px;padding:8px;min-height:160px}
+.layout-fig .zone h4{margin:0 0 6px;font-size:14px}
+.layout-fig .zone.st{border-color:var(--orange);background:#fffaf3}
+.layout-fig .zone.hp{border-color:var(--blue);background:#f6f9fd}
+.mini{font:12.5px var(--mono);border-radius:6px;padding:4px 8px;margin:4px 0;display:inline-block}
+.mini.f{background:var(--orange-l);border:1px solid #efc58f;display:block}
+.mini.o{background:var(--blue-l);border:1px solid #9fbfe0;margin:4px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Java'da Heap (Öbek) Bellek</h1>
+  <p>Kısa etkileşimli giriş: heap nedir, stack'ten farkı ne, nesneler orada nasıl yaşar ve nasıl temizlenir?</p>
+</div></header>
+<nav class="toc"><div class="wrap">
+  <a href="#h1">1 · İki bellek bölgesi</a><a href="#h2">2 · Ne nereye gider?</a><a href="#h3">3 · Adım adım</a>
+  <a href="#h4">4 · Bir nesne ne kadar yer kaplar?</a><a href="#h5">5 · Çöp toplayıcı</a><a href="#h6">6 · Bellek hataları</a><a href="#h7">7 · Kendini sına</a>
+</div></nav>
+
+<main>
+<!-- ============ 1 ============ -->
+<section id="h1">
+<h2><span class="num">1</span>Java programının iki bellek bölgesi</h2>
+<p>Bir Java programı çalışırken JVM (Java Sanal Makinesi), değişkenleri ve nesneleri belleğin iki ana bölgesinde saklar: <b>stack</b> (yığın) ve <b>heap</b> (öbek). Bu sayfanın konusu heap'tir, ama onu anlamanın en kolay yolu stack ile karşılaştırmaktır.</p>
+
+<div class="analogy">
+  <div class="card"><h4>🗒️ Stack: masadaki not kâğıtları</h4>
+  Her metot çağrıldığında masaya yeni bir not kâğıdı (<b>çerçeve</b>, frame) konur. Metodun yerel değişkenleri bu kâğıda yazılır. Metot bitince kâğıt atılır ve üzerindeki her şey yok olur. Kâğıtlar üst üste konur ve hep en üstteki kullanılır.</div>
+  <div class="card"><h4>🏬 Heap: büyük bir depo</h4>
+  <code>new</code> ile oluşturulan her <b>nesne</b> ve her <b>dizi</b> bu depoya konur. Depodaki bir eşyaya ulaşmak için onun yerini yazan bir <b>fişe</b> ihtiyacınız vardır. Bu fiş <b>referanstır</b>. Fişler stack'teki değişkenlerde tutulur. Kimsenin fişini tutmadığı eşyaları <b>çöp toplayıcı</b> (garbage collector) kaldırır.</div>
+</div>
+
+<h3>Tek satır, iki bölge</h3>
+<pre class="code">Circle c = <span class="k">new</span> Circle(5);</pre>
+<div class="layout-fig">
+  <div class="zone st"><h4>STACK</h4><span class="mini f">main çerçevesi<br>c : Circle → <b>(referans)</b></span><p class="muted" style="font-size:13px;margin:6px 0 0"><code>c</code> değişkeninin kendisi burada durur. İçinde nesne değil, nesnenin <b>yeri</b> yazılıdır.</p></div>
+  <div class="zone hp"><h4>HEAP</h4><span class="mini o">Circle nesnesi<br>radius = 5.0</span><p class="muted" style="font-size:13px;margin:6px 0 0"><code>new Circle(5)</code> nesneyi burada oluşturur. Nesnenin alanları (<code>radius</code>) da nesneyle birlikte heap'tedir.</p></div>
+</div>
+
+<table class="t">
+<tr><th></th><th>Stack (yığın)</th><th>Heap (öbek)</th></tr>
+<tr><td>Ne tutulur?</td><td>Metot çerçeveleri: <b>yerel değişkenler</b> ve <b>parametreler</b> (temel tip değerleri ya da referanslar)</td><td><code>new</code> ile oluşturulan <b>tüm nesneler ve diziler</b> (alanlarıyla birlikte)</td></tr>
+<tr><td>Ömür</td><td>Metot bitince çerçeve hemen silinir</td><td>Nesne, ona ulaşan bir referans kaldıkça yaşar. Sonra çöp toplayıcı siler.</td></tr>
+<tr><td>Kim yönetir?</td><td>Otomatik: çağrı ve dönüşle</td><td>Otomatik: çöp toplayıcı (C'deki <code>free</code> yoktur)</td></tr>
+<tr><td>Boyut</td><td>Küçük (iş parçacığı başına genellikle 512 KB–1 MB)</td><td>Büyük (yüzlerce MB–GB, <code>-Xmx</code> ile ayarlanır)</td></tr>
+<tr><td>Paylaşım</td><td>Her iş parçacığının (thread) <b>kendi</b> stack'i vardır</td><td>Tüm iş parçacıkları <b>tek bir</b> heap'i paylaşır</td></tr>
+<tr><td>Dolarsa</td><td><code>StackOverflowError</code></td><td><code>OutOfMemoryError: Java heap space</code></td></tr>
+</table>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="h2">
+<h2><span class="num">2</span>Ne nereye gider?</h2>
+<p>Kural basittir: <b>nesneler ve diziler heap'e</b>, <b>metodun yerel değişkenleri ve parametreleri stack'e</b> gider. Tuzak şudur: bir nesnenin <code>int</code> ya da <code>double</code> alanları da nesneyle birlikte <b>heap'tedir</b>. "Temel tipler her zaman stack'te durur" düşüncesi yanlıştır.</p>
+<p>Aşağıdaki kod parçasındaki her öğe için tahmininizi seçin:</p>
+<pre class="code"><span class="k">public static void</span> main(String[] args) {
+    <span class="k">int</span> n = 5;
+    Circle c = <span class="k">new</span> Circle(n);
+    <span class="k">int</span>[] nums = <span class="k">new int</span>[100];
+    String s = <span class="s">"Java"</span>;
+}
+<span class="c">// Circle sınıfında: private double radius;</span></pre>
+<div id="sortBox"></div>
+<div class="row"><span class="score" id="sortScore"></span></div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="h3">
+<h2><span class="num">3</span>Adım adım: çerçeveler gelir gider, nesneler kalır</h2>
+<p>Aşağıdaki programı adım adım çalıştırın ve özellikle şuna dikkat edin: <code>makeCircle</code> bittiğinde çerçevesi ve içindeki <code>k</code> değişkeni yok olur, ama oluşturduğu nesne heap'te <b>yaşamaya devam eder</b>, çünkü referansı <code>main</code>'e döndürülmüştür.</p>
+<div id="stepH"></div>
+<div class="note"><b class="t"><code>System.out.println(c)</code> neden <code>Circle@15db9742</code> yazar?</b>
+Bir sınıf <code>toString()</code> metodunu tanımlamazsa Java <code>SınıfAdı@hashCode</code> biçimini kullanır. <code>@</code>'den sonraki sayı nesnenin <b>gerçek bellek adresi değildir</b>, onaltılık tabanda yazılmış bir karma koddur (hash code). Değer her çalıştırmada farklı olabilir. Java programcıya gerçek adresleri göstermez ve onlarla aritmetik işlem yapılmasına izin vermez. Bu, C'deki işaretçilerden önemli bir farktır.</div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="h4">
+<h2><span class="num">4</span>Bir nesne heap'te ne kadar yer kaplar?</h2>
+<p>Her nesne, alanlarının yanında JVM'in kullandığı bir <b>başlık</b> (header) taşır. 64 bit HotSpot JVM'de (sıkıştırılmış referanslarla) bir <code>Circle</code> nesnesi şöyle yerleşir:</p>
+<table class="t" style="max-width:560px">
+<tr><th>Bölüm</th><th>Bayt</th></tr>
+<tr><td>Nesne başlığı (kilit/karma bilgisi + sınıf işaretçisi)</td><td>12</td></tr>
+<tr><td><code>double radius</code></td><td>8</td></tr>
+<tr><td>Hizalama dolgusu (8'in katına tamamlama)</td><td>4</td></tr>
+<tr><td><b>Toplam</b></td><td><b>24</b></td></tr>
+</table>
+<p>Bu sayı ölçümle doğrulandı: OpenJDK 21'de 2.000.000 <code>Circle</code> oluşturulup heap kullanımı ölçüldüğünde nesne başına <b>24 bayt</b> çıktı.</p>
+<div class="card">
+<div class="row"><label class="small">Circle sayısı:</label><input type="range" id="szN" min="0" max="7" step="1" value="5" style="width:260px"><span class="mono" id="szNl"></span></div>
+<div class="big" id="szOut"></div>
+<div class="muted" id="szDet" style="font-size:14px"></div>
+</div>
+<div class="note warn">Bu sayılar JVM'e ve ayarlarına göre değişebilir. Örneğin 32 GB'tan büyük heap'lerde sıkıştırılmış referanslar kapanır, başlık ve referanslar büyür. Kesin değer önemli değildir. Önemli olan, <b>her nesnenin alanlarından daha fazla yer kapladığını</b> ve milyonlarca küçük nesnenin heap'i hızla doldurabileceğini bilmektir.</div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="h5">
+<h2><span class="num">5</span>Çöp toplayıcı (Garbage Collector)</h2>
+<p>Java'da nesneleri silmek için bir komut yoktur. Bunun yerine çöp toplayıcı (GC) zaman zaman şunu yapar:</p>
+<ol>
+  <li><b>İşaretle (mark):</b> Stack'teki değişkenlerden (ve static alanlardan) başlar. Bunlara <b>kök</b> (root) denir. Köklerden referansları izleyerek ulaşılabilen her nesneyi "canlı" olarak işaretler.</li>
+  <li><b>Süpür (sweep):</b> İşaretlenmeyen, yani hiçbir yoldan ulaşılamayan nesnelerin yerini boşaltır.</li>
+</ol>
+<p>Önemli sonuç: iki nesne <b>birbirini gösterse bile</b>, köklerden ulaşılamıyorlarsa ikisi de çöptür.</p>
+
+<h3>Deney: heap'i doldur, çöp toplayıcıyı çalıştır</h3>
+<p>Bu küçük heap'te en fazla <b>6</b> <code>Node</code> nesnesi sığar (her <code>Node</code>'un bir <code>next</code> referans alanı vardır). Heap dolduğunda <code>new</code>, JVM'de olduğu gibi önce çöp toplayıcıyı çalıştırır. Yine de yer açılmazsa <code>OutOfMemoryError</code> fırlatılır.</p>
+<div class="row">
+  <label class="small">Değişken:</label>
+  <select id="gcVar"><option>v1</option><option>v2</option><option>v3</option></select>
+  <button class="code pri" data-gc="new">v = new Node()</button>
+  <button class="code" data-gc="null">v = null</button>
+  <label class="small" style="margin-left:8px">hedef:</label>
+  <select id="gcVar2"><option>v1</option><option>v2</option><option>v3</option></select>
+  <button class="code" data-gc="assign">v = hedef</button>
+  <button class="code" data-gc="link">v.next = hedef</button>
+</div>
+<div class="row">
+  <button class="pri" id="gcRun">🗑 Çöp toplayıcıyı çalıştır</button>
+  <button id="gcCycle">Hazır örnek: birbirini gösteren iki çöp</button>
+  <button id="gcReset">Sıfırla</button>
+</div>
+<div class="mono" style="font-size:13px">Heap doluluğu: <span id="gcCapTxt"></span></div>
+<div class="cap"><div id="gcCap"></div></div>
+<div class="grid2">
+  <div id="gcMem"></div>
+  <div><div class="msg" id="gcMsg">Bir değişkene yeni Node atayarak başlayın.</div><div class="console" id="gcOut" style="margin-top:8px;max-height:260px"></div></div>
+</div>
+<div class="note ok"><b class="t">Programcı için anlamı</b>Nesneyi silmek için yapmanız gereken tek şey, ona ulaşan <b>referansları bırakmaktır</b>: değişkeni <code>null</code> yapmak, başka bir nesneye yöneltmek ya da metodun bitmesini beklemek. <code>System.gc()</code> çağrısı bile yalnızca bir <b>istektir</b>. GC'nin ne zaman çalışacağına JVM karar verir.</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="h6">
+<h2><span class="num">6</span>Bellek hataları</h2>
+<div class="grid2">
+<div class="card">
+<b>Stack taşması</b>
+<pre class="code"><span class="k">static void</span> rec() { rec(); }   <span class="c">// sonu olmayan özyineleme</span></pre>
+<pre class="err">Exception in thread "main" java.lang.StackOverflowError</pre>
+<p style="font-size:14.5px">Her çağrı stack'e yeni bir çerçeve ekler ve hiçbiri kapanmaz. Test makinesinde yaklaşık <b>21.000</b> çağrı derinliğinde stack doldu. Bu sayı çerçeve boyutuna ve <code>-Xss</code> ayarına göre değişir. Heap'te ise bol yer vardı.</p>
+</div>
+<div class="card">
+<b>Heap dolması</b>
+<pre class="code">List&lt;<span class="k">long</span>[]&gt; l = <span class="k">new</span> ArrayList&lt;&gt;();
+<span class="k">while</span> (<span class="k">true</span>) l.add(<span class="k">new long</span>[1_000_000]);  <span class="c">// her biri ≈ 8 MB</span></pre>
+<pre class="err">Exception in thread "main" java.lang.OutOfMemoryError: Java heap space</pre>
+<p style="font-size:14.5px">Tüm diziler listede tutulduğu için hiçbiri çöp olmaz ve GC yer açamaz. Bu örnek <code>java -Xmx32m</code> ile, yani 32 MB'lık heap'le çalıştırıldı ve birkaç dizide doldu.</p>
+</div>
+</div>
+<h3>Heap boyutunu ayarlamak</h3>
+<pre class="code">java -Xms256m -Xmx1g Program       <span class="c">// başlangıç heap'i 256 MB, en fazla 1 GB</span>
+
+Runtime rt = Runtime.getRuntime();
+System.out.println(rt.maxMemory() / (1024 * 1024) + <span class="s">" MB"</span>);   <span class="c">// heap'in üst sınırı</span>
+System.out.println((rt.totalMemory() - rt.freeMemory()) / (1024 * 1024) + <span class="s">" MB kullanımda"</span>);</pre>
+<p class="muted" style="font-size:14px"><code>-Xmx</code> verilmezse JVM genellikle fiziksel belleğin dörtte birini üst sınır olarak alır. Test makinesinde bu <b>1536 MB</b> çıktı.</p>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="h7">
+<h2><span class="num">7</span>Kendini sına</h2>
+<div class="quiz" id="quiz"></div>
+<div class="row"><span class="score" id="quizScore"></span></div>
+<div class="note"><b class="t">Özet</b>
+<ul style="margin:4px 0 0 18px;padding:0">
+<li><code>new</code> → nesne <b>heap</b>'te oluşur. Değişken ise (stack'te) yalnızca referansını tutar.</li>
+<li>Metot bitince stack çerçevesi yok olur. Nesneler ancak ulaşılamaz hale gelince çöp toplayıcı tarafından silinir.</li>
+<li>Bir nesnenin alanları, temel tipte olsalar bile, nesneyle birlikte heap'tedir.</li>
+<li>Heap tüm program (tüm iş parçacıkları) için ortaktır. Stack her iş parçacığına özeldir.</li>
+</ul></div>
+</section>
+</main>
+<footer>Java'da Heap Bellek · Kısa etkileşimli giriş. Çıktılar, hata mesajları ve 24 baytlık nesne ölçümü OpenJDK 21 (64 bit HotSpot) üzerinde doğrulanmıştır. Bellek çizimleri kavramsaldır.</footer>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const ref=id=>({ref:id});
+/* ===== BELLEK GÖRSELLEŞTİRİCİ (diziler ve iç referanslar destekli) =====
+   heap öğesi: {id, cls, kind:'arr'|'str'|'dt'|undefined, col:1|2, f:[[ad, değer]], garb, hl, hlf:[alan adları]} */
+function valHtml(v){ return v===null?'<span class="nul">null</span>':(typeof v==="object"?`<span class="ref" data-to="${v.ref}"></span>`:esc(v)); }
+function renderMem(el, st){
+  const fr = st.frames.slice().reverse().map(f=>`<div class="frame ${f.act?"act":""}"><div class="fh">${esc(f.name)}${f.act?" · etkin":""}</div>${
+    f.vars.length? f.vars.map(v=>`<div class="var ${v.hl?"hl":""}"><span>${esc(v.n)}</span><span class="ty">${esc(v.t)}</span><span class="vl">${valHtml(v.v)}</span></div>`).join("")
+    : '<div class="var"><span class="muted">(değişken yok)</span><span></span><span></span></div>'}</div>`).join("");
+  const objHtml=o=>`<div class="heapobj ${o.kind||""} ${o.garb?"garb":""} ${o.hl?"hl":""}" data-id="${o.id}"><div class="oh"><span>${esc(o.cls)}</span><span>#${o.id.slice(1)}${o.garb?" · çöp":""}</span></div>${
+      o.f.map(([k,v])=>`<div class="of ${typeof v==="object"?"rf":""} ${(o.hlf||[]).includes(k)?"hl":""}"><span>${esc(k)}${typeof v==="object"?"":" = "+valHtml(v)}</span>${typeof v==="object"?valHtml(v):""}</div>`).join("")}</div>`;
+  const mid=st.heap.filter(o=>o.col===1), right=st.heap.filter(o=>o.col!==1);
+  const three=mid.length>0;
+  el.innerHTML = `<div class="mem ${three?"three":""}"><div><div class="colh">Yığın (stack)</div>${fr}</div>${
+    three?`<div><div class="colh">Öbek (heap)</div>${mid.map(objHtml).join("")}</div>`:""}<div><div class="colh">${three?"&nbsp;":"Öbek (heap)"}</div>${right.length?right.map(objHtml).join(""):'<div class="muted" style="font-size:13px">(nesne yok)</div>'}</div><svg class="arrows"></svg></div>`;
+  drawArrows(el.querySelector(".mem"));
+}
+function drawArrows(mem){
+  const svg=mem.querySelector("svg.arrows"); const R=mem.getBoundingClientRect();
+  svg.setAttribute("width",R.width); svg.setAttribute("height",R.height);
+  let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fb0"/></marker></defs>`;
+  mem.querySelectorAll(".ref").forEach(d=>{
+    const t=mem.querySelector(`.heapobj[data-id="${d.dataset.to}"]`); if(!t) return;
+    const a=d.getBoundingClientRect(), b=t.getBoundingClientRect();
+    const x1=a.left+a.width/2-R.left, y1=a.top+a.height/2-R.top;
+    let x2=b.left-R.left, y2=b.top+13-R.top;
+    if(x2 < x1-10){ x2=b.right-R.left; const k=60; h+=`<path d="M${x1},${y1} C${x1+k},${y1} ${x2+k},${y2} ${x2+2},${y2}" fill="none" stroke="#2f6fb0" stroke-width="2" marker-end="url(#ah)"/>`; return; }
+    const k=Math.max(30,(x2-x1)*0.5);
+    h+=`<path d="M${x1},${y1} C${x1+k},${y1} ${x2-k},${y2} ${x2},${y2}" fill="none" stroke="#2f6fb0" stroke-width="2" marker-end="url(#ah)"/>`;
+  });
+  svg.innerHTML=h;
+}
+window.addEventListener("resize",()=>$$(".mem").forEach(drawArrows));
+function makeStepper(root, prog){
+  root.innerHTML = `<div class="stepper"><div><div class="codepanel"></div>
+    <div class="stepbar"><button data-a="first">⏮</button><button data-a="prev">◀ Geri</button><button data-a="next" class="pri">İleri ▶</button><button data-a="last">⏭</button><span class="count"></span></div>
+    <div class="msg"></div></div><div><div class="memhost"></div><div style="margin-top:8px"><b style="font-size:14px">Konsol</b></div><div class="console"></div></div></div>`;
+  const cp=root.querySelector(".codepanel"), msg=root.querySelector(".msg"), cnt=root.querySelector(".count"), mh=root.querySelector(".memhost"), con=root.querySelector(".console");
+  let P=prog, i=0;
+  const drawCode=()=>{ cp.innerHTML=P.code.map((t,k)=>`<div><span class="ln">${k+1}</span>${esc(t)}</div>`).join(""); };
+  function show(){
+    const s=P.steps[i];
+    [...cp.children].forEach((d,k)=>d.classList.toggle("hl", s.line===k || (Array.isArray(s.line)&&s.line.includes(k))));
+    const hl=cp.querySelector(".hl"); if(hl) cp.scrollTop=Math.max(0,hl.offsetTop-cp.offsetTop-90);
+    msg.className="msg"+(s.kind?" "+s.kind:""); msg.innerHTML=s.msg;
+    renderMem(mh,s.st);
+    con.innerHTML=s.out.map(l=>l.startsWith("!")?`<span class="e">${esc(l.slice(1))}</span>`:esc(l)).join("\n");
+    cnt.textContent=`Adım ${i+1} / ${P.steps.length}`;
+    root.querySelector('[data-a=prev]').disabled=root.querySelector('[data-a=first]').disabled=i===0;
+    root.querySelector('[data-a=next]').disabled=root.querySelector('[data-a=last]').disabled=i>=P.steps.length-1;
+  }
+  root.querySelector('[data-a=first]').onclick=()=>{i=0;show();};
+  root.querySelector('[data-a=prev]').onclick=()=>{if(i>0){i--;show();}};
+  root.querySelector('[data-a=next]').onclick=()=>{if(i<P.steps.length-1){i++;show();}};
+  root.querySelector('[data-a=last]').onclick=()=>{i=P.steps.length-1;show();};
+  drawCode(); show();
+  return { load(p){P=p;i=0;drawCode();show();} };
+}
+
+
+/* ===== 2. Ne nereye gider ===== */
+(function(){
+  const items=[
+    ["n (değişken, değeri 5)","S","Yerel temel tip değişken: değeri doğrudan main'in stack çerçevesinde durur."],
+    ["c (değişken)","S","Değişkenin kendisi yereldir, stack'tedir. İçinde yalnızca nesnenin referansı vardır."],
+    ["new Circle(n) ile oluşan nesne","H","new ile oluşan her nesne heap'tedir."],
+    ["nesnenin radius alanı (double)","H","Temel tip olsa da nesnenin bir parçasıdır, nesneyle birlikte heap'tedir."],
+    ["new int[100] ile oluşan dizi","H","Diziler de nesnedir: 100 int'in tamamı heap'tedir (≈ 416 bayt)."],
+    ["nums (değişken)","S","Yerel değişken: stack'te, dizinin referansını tutar."],
+    ["\"Java\" metni (String nesnesi)","H","String'ler nesnedir. Kaynak koddaki metinler heap'teki String havuzunda (string pool) tutulur. Bu yüzden \"Java\" == \"Java\" → true, ama new String(\"Java\") == \"Java\" → false."],
+    ["args (parametre)","S","Parametreler de yerel değişkendir: stack'te. Gösterdiği String[] dizisi ise heap'tedir."],
+  ];
+  const box=$("#sortBox"); let ok=0, done=0;
+  items.forEach(([t,a,why])=>{
+    const d=document.createElement("div"); d.className="sortitem";
+    d.innerHTML=`<code>${esc(t)}</code><span class="btns"><button data-v="S">Stack</button><button data-v="H">Heap</button></span><div class="why"></div>`;
+    d.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      if(d.dataset.done) return; d.dataset.done=1; done++;
+      const right=b.dataset.v===a; if(right) ok++;
+      d.classList.add(right?"good":"bad");
+      d.querySelector(".why").innerHTML=`<b>${a==="S"?"Stack":"Heap"}.</b> ${esc(why)}`;
+      $("#sortScore").textContent=`${ok} / ${done} doğru (toplam ${items.length})`;
+    });
+    box.appendChild(d);
+  });
+})();
+
+/* ===== 3. Adım adım ===== */
+(function(){
+  const code=[
+    "public static void main(String[] args) {",
+    "    int n = 3;",
+    "    Circle c = makeCircle(n);",
+    "    Circle temp = new Circle(1);",
+    "    temp = null;",
+    "    System.out.println(c.getArea());",
+    "    System.out.println(c);",
+    "}",
+    "",
+    "static Circle makeCircle(int r) {",
+    "    Circle k = new Circle(r);",
+    "    return k;",
+    "}",
+  ];
+  const C=(id,r,x={})=>({id,cls:"Circle",col:2,f:[["radius",r]],...x});
+  const steps=[];
+  const P=(line,msg,frames,heap,out,kind)=>steps.push({line,msg,kind,st:{frames,heap},out});
+  const M=(vars,act=true)=>({name:"main",act,vars});
+  P(0,"Program başladı. Stack'te main için bir çerçeve açıldı. Heap henüz boş.",[M([{n:"args",t:"String[]",v:"…"}])],[],[]);
+  P(1,"<code>int n = 3</code>: temel tip, değeri doğrudan main çerçevesinde.",[M([{n:"n",t:"int",v:"3",hl:1}])],[],[]);
+  P([2,9],"<code>makeCircle(n)</code> çağrıldı: stack'in üstüne <b>yeni bir çerçeve</b> kondu. <code>r</code> parametresine 3 kopyalandı.",[M([{n:"n",t:"int",v:"3"}],false),{name:"makeCircle",act:true,vars:[{n:"r",t:"int",v:"3",hl:1}]}],[],[]);
+  P(10,"<code>new Circle(r)</code>: nesne <b>heap'te</b> oluştu. <code>k</code> (stack) onun referansını tutuyor.",[M([{n:"n",t:"int",v:"3"}],false),{name:"makeCircle",act:true,vars:[{n:"r",t:"int",v:"3"},{n:"k",t:"Circle",v:ref("o1"),hl:1}]}],[C("o1","3.0",{hl:1})],[]);
+  P(11,"<code>return k</code>: referans main'e geri veriliyor.",[M([{n:"n",t:"int",v:"3"}],false),{name:"makeCircle",act:true,vars:[{n:"r",t:"int",v:"3"},{n:"k",t:"Circle",v:ref("o1"),hl:1}]}],[C("o1","3.0")],[]);
+  P(2,"makeCircle'ın çerçevesi <b>yok oldu</b> (r ve k artık yok). Ama nesne heap'te duruyor, çünkü referansı artık main'deki <code>c</code>'de.",[M([{n:"n",t:"int",v:"3"},{n:"c",t:"Circle",v:ref("o1"),hl:1}])],[C("o1","3.0",{hl:1})],[],"ok");
+  P(3,"İkinci bir nesne oluştu. <code>temp</code> onu gösteriyor.",[M([{n:"n",t:"int",v:"3"},{n:"c",t:"Circle",v:ref("o1")},{n:"temp",t:"Circle",v:ref("o2"),hl:1}])],[C("o1","3.0"),C("o2","1.0",{hl:1})],[]);
+  P(4,"<code>temp = null</code>: #2'ye ulaşan referans kalmadı. Nesne artık <b>çöp</b>. Çöp toplayıcı uygun bir anda yerini boşaltacak.",[M([{n:"n",t:"int",v:"3"},{n:"c",t:"Circle",v:ref("o1")},{n:"temp",t:"Circle",v:null,hl:1}])],[C("o1","3.0"),C("o2","1.0",{garb:1})],[]);
+  P(5,"<code>c.getArea()</code>: stack'teki referans izlenerek heap'teki nesneye gidildi.",[M([{n:"n",t:"int",v:"3"},{n:"c",t:"Circle",v:ref("o1"),hl:1},{n:"temp",t:"Circle",v:null}])],[C("o1","3.0",{hl:1}),C("o2","1.0",{garb:1})],["28.274333882308138"]);
+  P(6,"<code>println(c)</code> nesnenin adresini değil, <code>Circle@karmaKod</code> biçimini yazar. Sayı her çalıştırmada değişebilir.",[M([{n:"n",t:"int",v:"3"},{n:"c",t:"Circle",v:ref("o1"),hl:1},{n:"temp",t:"Circle",v:null}])],[C("o1","3.0"),C("o2","1.0",{garb:1})],["28.274333882308138","Circle@15db9742"]);
+  P(7,"main bitti: son çerçeve de kapandı. Artık hiçbir kök kalmadı. Program sonlanınca heap'in tamamı işletim sistemine geri verilir.",[],[C("o1","3.0",{garb:1}),C("o2","1.0",{garb:1})],["28.274333882308138","Circle@15db9742"],"ok");
+  makeStepper($("#stepH"),{code,steps});
+})();
+
+/* ===== 4. Boyut hesaplayıcı ===== */
+(function(){
+  const NS=[1,10,100,1000,100000,2000000,10000000,100000000];
+  const fmtB=b=>b<1024?`${b} bayt`:b<1048576?`${(b/1024).toFixed(1)} KB`:b<1073741824?`${(b/1048576).toFixed(1)} MB`:`${(b/1073741824).toFixed(2)} GB`;
+  function upd(){
+    const n=NS[+$("#szN").value]; $("#szNl").textContent=n.toLocaleString("tr-TR")+" nesne";
+    const objs=24*n, arr=16+4*n, tot=objs+arr;
+    $("#szOut").textContent=fmtB(tot);
+    $("#szDet").innerHTML=`${n.toLocaleString("tr-TR")} × 24 bayt (nesneler) = ${fmtB(objs)} &nbsp;+&nbsp; onları tutan <code>Circle[]</code> dizisi: 16 + 4 × ${n.toLocaleString("tr-TR")} = ${fmtB(arr)}`+
+      (n===2000000?`<br><b>Ölçülen değer: 53 MB</b> (OpenJDK 21). Hesapla uyumlu.`:"")+(n===100000000?`<br>Varsayılan heap sınırını (test makinesinde 1536 MB) aşar → <code>OutOfMemoryError</code>.`:"");
+  }
+  $("#szN").oninput=upd; upd();
+})();
+
+/* ===== 5. Çöp toplayıcı deneyi ===== */
+(function(){
+  const CAP=6; let S;
+  function reset(){ S={vars:{v1:null,v2:null,v3:null},objs:[],seq:0,mark:new Set(),out:["// Node sınıfı: Node next;  (başka bir Node'a referans)"]}; draw(); $("#gcMsg").className="msg"; $("#gcMsg").textContent="Bir değişkene yeni Node atayarak başlayın."; }
+  const get=id=>S.objs.find(o=>o.id===id);
+  function reachable(){
+    const seen=new Set(); const st=Object.values(S.vars).filter(Boolean);
+    while(st.length){ const id=st.pop(); if(seen.has(id)) continue; seen.add(id); const o=get(id); if(o&&o.next) st.push(o.next); }
+    return seen;
+  }
+  function draw(markPhase){
+    const live=reachable();
+    renderMem($("#gcMem"),{frames:[{name:"main (kökler)",act:true,vars:["v1","v2","v3"].map(v=>({n:v,t:"Node",v:S.vars[v]?ref(S.vars[v]):null}))}],
+      heap:S.objs.map(o=>({id:o.id,cls:"Node",col:2,f:[["next",o.next?ref(o.next):null]],garb:!markPhase&&o.shownGarb,mark:false}))});
+    if(markPhase){ $$("#gcMem .heapobj").forEach(el=>{ if(live.has(el.dataset.id)) el.classList.add("mark"); else el.classList.add("garb"); }); }
+    const used=S.objs.length;
+    $("#gcCap").style.width=(100*used/CAP)+"%"; $("#gcCap").classList.toggle("full",used>=CAP);
+    $("#gcCapTxt").textContent=`${used} / ${CAP} nesne`;
+    $("#gcOut").textContent=S.out.join("\n"); $("#gcOut").scrollTop=1e6;
+  }
+  function msg(t,k){ $("#gcMsg").className="msg"+(k?" "+k:""); $("#gcMsg").innerHTML=t; }
+  function gc(silent){
+    const live=reachable(); const dead=S.objs.filter(o=>!live.has(o.id));
+    S.objs=S.objs.filter(o=>live.has(o.id));
+    S.out.push(`// GC: ${live.size} canlı nesne işaretlendi, ${dead.length} çöp süpürüldü`+(dead.length?` (#${dead.map(o=>o.id.slice(1)).join(", #")})`:""));
+    return dead.length;
+  }
+  function act(kind){
+    const v=$("#gcVar").value, w=$("#gcVar2").value;
+    if(kind==="new"){
+      S.out.push(`${v} = new Node();`);
+      if(S.objs.length>=CAP){
+        S.out.push("// heap dolu → JVM önce çöp toplayıcıyı çalıştırır");
+        const freed=gc();
+        if(!freed){ S.out.push('!Exception in thread "main" java.lang.OutOfMemoryError: Java heap space'); draw(); renderErr(); msg("Heap dolu ve <b>hiçbir nesne çöp değil</b>: tümüne köklerden ulaşılabiliyor. GC yer açamadı → <b>OutOfMemoryError</b>. Bir değişkeni null yapıp tekrar deneyin.","err"); return; }
+        msg(`Heap doluydu. GC ${freed} çöp nesneyi temizleyip yer açtı, sonra yeni nesne oluşturuldu.`,"ok");
+      } else msg(`Heap'te yeni bir Node oluştu. Referansı <code>${v}</code> değişkenine yazıldı.`);
+      const id="o"+(++S.seq); S.objs.push({id,next:null}); S.vars[v]=id;
+    } else if(kind==="null"){ S.out.push(`${v} = null;`); S.vars[v]=null; msg(`<code>${v}</code> artık hiçbir nesneyi göstermiyor. Ulaşılamayan nesneler GC çalışınca silinecek (soluk gösterilir).`); }
+    else if(kind==="assign"){ S.out.push(`${v} = ${w};`); S.vars[v]=S.vars[w]; msg(`<code>${v}</code> artık <code>${w}</code> ile aynı nesneyi gösteriyor.`); }
+    else if(kind==="link"){
+      S.out.push(`${v}.next = ${w};`);
+      if(!S.vars[v]){ S.out.push(`!Exception in thread "main" java.lang.NullPointerException: Cannot assign field "next" because "${v}" is null`); msg(`<code>${v}</code> null olduğu için alanına yazılamaz.`,"err"); draw(); renderErr(); return; }
+      get(S.vars[v]).next=S.vars[w]; msg(`<code>${v}</code>'in gösterdiği nesnenin <code>next</code> alanı artık ${S.vars[w]?`#${S.vars[w].slice(1)}`:"null"}. Heap'teki nesneler birbirini gösterebilir.`);
+    }
+    const live=reachable(); S.objs.forEach(o=>o.shownGarb=!live.has(o.id));
+    draw();
+  }
+  function renderErr(){ $("#gcOut").innerHTML=S.out.map(l=>l.startsWith("!")?`<span class="e">${esc(l.slice(1))}</span>`:esc(l)).join("\n"); $("#gcOut").scrollTop=1e6; }
+  $$("[data-gc]").forEach(b=>b.onclick=()=>act(b.dataset.gc));
+  $("#gcRun").onclick=()=>{
+    draw(true); msg("<b>İşaretleme:</b> köklerden (v1, v2, v3) ulaşılan nesneler yeşil. Soluk olanlara hiçbir yoldan ulaşılamıyor.");
+    setTimeout(()=>{ const n=gc(); S.objs.forEach(o=>o.shownGarb=false); draw(); renderErr(); msg(`<b>Süpürme:</b> ${n} nesne silindi, yerleri boşaldı.`,"ok"); },1300);
+  };
+  $("#gcCycle").onclick=()=>{
+    reset();
+    S.out.push("v1 = new Node();  v2 = new Node();","v1.next = v2;  v2.next = v1;   // birbirlerini gösteriyorlar","v1 = null;  v2 = null;");
+    S.objs=[{id:"o1",next:"o2",shownGarb:true},{id:"o2",next:"o1",shownGarb:true}]; S.seq=2;
+    draw(); renderErr(); msg("#1 ve #2 birbirini gösteriyor, ama hiçbir kökten (v1–v3) bunlara ulaşılamıyor. Sizce GC bunları siler mi? <b>Çöp toplayıcıyı çalıştırın.</b>");
+  };
+  $("#gcReset").onclick=reset;
+  reset();
+  window.__gcTest=()=>{ reset(); const sel=(id,v)=>{$(id).value=v;};
+    for(const v of ["v1","v2","v3","v1","v2","v3"]){ sel("#gcVar",v); act("new"); }
+    sel("#gcVar","v1"); act("new"); // GC 3 eski nesne bulur
+    const a=S.objs.length; sel("#gcVar","v2"); act("new"); sel("#gcVar","v3"); act("new"); sel("#gcVar","v1"); act("new");
+    return [a, S.out.filter(l=>l.includes("OutOfMemoryError")).length];
+  };
+})();
+
+/* ===== 7. Sınav ===== */
+(function(){
+  const Q=[
+   ["<code>Circle c = new Circle(5);</code> satırında nesne nerede oluşur?",["Stack'te","Heap'te","c değişkeninin içinde","Diskte"],1,"new ile oluşturulan nesneler heap'te yer alır. c (stack'te) yalnızca referansını tutar."],
+   ["Bir nesnenin <code>int count</code> alanı nerede tutulur?",["Stack'te, çünkü int temel tiptir","Heap'te, nesnenin içinde","Ayrı bir int bölgesinde","Hem stack'te hem heap'te"],1,"Alanlar nesnenin parçasıdır. Temel tip olsalar da nesneyle birlikte heap'tedirler."],
+   ["Bir metot içinde oluşturulan ve referansı <code>return</code> ile döndürülen nesneye metot bitince ne olur?",["Metotla birlikte silinir","Heap'te yaşamaya devam eder","Stack'e kopyalanır","NullPointerException oluşur"],1,"Çerçeve silinir, ama nesneye çağıranın değişkeninden ulaşılabildiği için çöp değildir."],
+   ["Java'da bir nesneyi bellekten silmek için ne yapılır?",["delete nesne; yazılır","free(nesne) çağrılır","Ona ulaşan referanslar bırakılır, gerisini çöp toplayıcı yapar","System.exit() çağrılır"],2,"Java'da açık silme yoktur. Ulaşılamayan nesneler GC tarafından toplanır."],
+   ["<code>a.next = b; b.next = a; a = null; b = null;</code> sonrası (başka referans yoksa) iki nesne:",["Birbirini tuttuğu için silinemez","Çöptür ve GC tarafından silinebilir","Bellek sızıntısına yol açar","Yalnızca biri silinir"],1,"GC köklerden ulaşılabilirliğe bakar. Birbirini göstermek yetmez."],
+   ["Sonu olmayan özyineleme hangi hatayı verir?",["OutOfMemoryError: Java heap space","StackOverflowError","NullPointerException","ArrayIndexOutOfBoundsException"],1,"Her çağrı stack'e çerçeve ekler. Stack heap'ten çok küçüktür ve önce o dolar."],
+  ];
+  const box=$("#quiz"); let score=0, ans=0;
+  Q.forEach((q,qi)=>{
+    const d=document.createElement("div"); d.className="q";
+    d.innerHTML=`<div><span class="qnum">${qi+1}.</span>${q[0]}</div><div class="opts"></div><div class="fb"></div>`;
+    const o=d.querySelector(".opts"), fb=d.querySelector(".fb");
+    q[1].forEach((t,ti)=>{ const b=document.createElement("button"); b.textContent=t;
+      b.onclick=()=>{ if(d.dataset.done) return; d.dataset.done=1; ans++;
+        o.querySelectorAll("button").forEach((x,xi)=>{ if(xi===q[2]) x.classList.add("right"); x.disabled=true; x.style.opacity=1; });
+        if(ti===q[2]){score++; fb.className="fb show good"; fb.innerHTML="<b>Doğru.</b> "+q[3];} else { b.classList.add("wrong"); fb.className="fb show bad"; fb.innerHTML="<b>Yanlış.</b> "+q[3]; }
+        $("#quizScore").textContent=`Puan: ${score} / ${ans} (toplam ${Q.length} soru)`; };
+      o.appendChild(b); });
+    box.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>

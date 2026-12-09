@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java'da Nesneler ve Sınıflar (Ek) — Nesne Dizileri, Değiştirilemez Nesneler, Kapsam, this</title>
+<style>
+:root{
+  --bg:#f6f6f2; --card:#fff; --ink:#1d232b; --muted:#5d6670; --line:#d9dcd6;
+  --blue:#2f6fb0; --blue-l:#e5eff9; --green:#2e8b57; --green-l:#e3f4ea;
+  --orange:#d9822b; --orange-l:#fdf0e1; --purple:#7b4fb3; --purple-l:#f1eaf9;
+  --teal:#13878a; --teal-l:#e0f3f3; --red:#c43c3c; --red-l:#fbe7e7; --yellow-l:#fff6d6;
+  --code:#1f2530; --code-ink:#e6e9ee; --java:#b0592a;
+  --mono: ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header.top{background:linear-gradient(120deg,#5a2d14,#1f2b38);color:#fff;padding:28px 20px 22px}
+header.top .wrap{max-width:1180px;margin:0 auto}
+header.top h1{margin:0 0 4px;font-size:30px}
+header.top p{margin:0;color:#e3d3c7}
+nav.toc{position:sticky;top:0;z-index:30;background:#ffffffee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{max-width:1180px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:6px 12px}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:13.5px;padding:6px 9px;border-radius:6px}
+nav.toc a:hover{background:var(--orange-l)}
+main{max-width:1180px;margin:0 auto;padding:10px 16px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:22px 0;scroll-margin-top:56px}
+h2{margin:0 0 10px;font-size:24px}
+h2 .num{color:var(--java);margin-right:8px}
+h3{margin:22px 0 8px;font-size:19px}
+p{margin:8px 0}
+code,.mono{font-family:var(--mono);font-size:.92em}
+p code,li code,td code,.note code{background:#eef0ec;padding:1px 5px;border-radius:4px}
+pre.code{background:var(--code);color:var(--code-ink);padding:12px 14px;border-radius:8px;overflow-x:auto;font:13.5px/1.55 var(--mono);margin:10px 0}
+pre.code .c{color:#8fa1b3} pre.code .k{color:#f0a36b} pre.code .s{color:#a8d08d} pre.code .t{color:#7fc8f8}
+pre.err{background:#2a1416;color:#ffc9c9;padding:10px 14px;border-radius:8px;font:12.5px/1.5 var(--mono);overflow-x:auto;margin:8px 0;white-space:pre}
+.note{border-left:4px solid var(--blue);background:var(--blue-l);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.note.warn{border-color:var(--orange);background:var(--orange-l)}
+.note.ok{border-color:var(--green);background:var(--green-l)}
+.note.pur{border-color:var(--purple);background:var(--purple-l)}
+.note b.t{display:block;margin-bottom:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:880px){.grid2{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fcfcfa}
+button{font:inherit;font-size:14px;border:1px solid #b9c0c8;background:#fff;color:var(--ink);padding:6px 12px;border-radius:7px;cursor:pointer}
+button:hover{background:#f0f3f6}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.pri:hover{background:#255d95}
+button.code{font-family:var(--mono);font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type=text],input[type=number],select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #b9c0c8;border-radius:7px}
+input[type=number]{width:90px}
+label.small{font-size:13px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+table.t{border-collapse:collapse;width:100%;font-size:14.5px;margin:10px 0}
+table.t th,table.t td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+table.t th{background:#f0f2ee}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:600}
+.pill.g{background:var(--green-l);color:var(--green)} .pill.r{background:var(--red-l);color:var(--red)}
+.pill.o{background:var(--orange-l);color:#a85f14} .pill.b{background:var(--blue-l);color:var(--blue)}
+.muted{color:var(--muted)}
+.fb{margin-top:6px;padding:8px 12px;border-radius:8px;display:none}
+.fb.show{display:block} .fb.good{background:var(--green-l)} .fb.bad{background:var(--red-l)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.opts button.right{background:var(--green-l);border-color:var(--green)}
+.opts button.wrong{background:var(--red-l);border-color:var(--red)}
+.console{background:#10151b;color:#cfe8cf;font:12.5px/1.5 var(--mono);border-radius:8px;padding:8px 10px;min-height:40px;max-height:200px;overflow:auto;white-space:pre-wrap}
+.console .e{color:#ff9e9e}
+.msg{min-height:48px;padding:10px 12px;border-radius:8px;background:var(--yellow-l);border:1px solid #efe1a6;font-size:14.5px}
+.msg.ok{background:var(--green-l);border-color:#b9dfc8} .msg.err{background:var(--red-l);border-color:#efc1c1}
+
+/* UML */
+.uml{display:inline-block;border:2px solid #33404d;border-radius:4px;font:13.5px/1.45 var(--mono);background:#fff;min-width:260px;vertical-align:top}
+.uml div{padding:5px 10px;border-top:1.5px solid #33404d}
+.uml div:first-child{border-top:none;text-align:center;font-weight:700;background:#f3ece6}
+.uml u{text-decoration:underline}
+.objuml{display:inline-block;border:2px solid var(--blue);border-radius:4px;font:13px/1.45 var(--mono);background:var(--blue-l);margin:6px}
+.objuml div{padding:4px 10px} .objuml div:first-child{border-bottom:1.5px solid var(--blue);text-decoration:underline;font-weight:600}
+
+/* nesne fabrikası */
+.objs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.objcard{border:2px solid var(--blue);border-radius:8px;background:var(--blue-l);padding:8px 12px;font:13px/1.55 var(--mono);min-width:210px;position:relative;animation:pop .35s}
+.objcard .nm{font-weight:700;color:var(--blue)}
+.objcard .x{position:absolute;top:4px;right:6px;border:none;background:none;padding:0 4px;cursor:pointer;color:var(--muted)}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+
+/* bellek görselleştirici */
+.mem{position:relative;display:grid;grid-template-columns:minmax(200px,1fr) minmax(220px,1.2fr);gap:40px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fbfcfd;min-height:180px}
+.mem .colh{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.frame{border:1.5px solid #55606b;border-radius:8px;margin-bottom:10px;background:#fff}
+.frame.act{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange-l)}
+.frame .fh{font:12px var(--mono);padding:3px 8px;background:#eef1f4;border-bottom:1px solid #cfd5db;border-radius:7px 7px 0 0}
+.frame.act .fh{background:var(--orange-l)}
+.var{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:4px 8px;font:13px var(--mono);border-top:1px dashed #e1e4e8}
+.var:first-of-type{border-top:none}
+.var .ty{color:var(--muted);font-size:11.5px}
+.var .vl{min-width:56px;text-align:right;padding:2px 8px;border-radius:5px;background:#f4f6f8}
+.var.hl .vl{background:#fff1b8}
+.var .ref{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--blue)}
+.var .nul{color:var(--red);font-weight:600}
+.heapobj{border:2px solid var(--blue);border-radius:8px;background:var(--blue-l);margin-bottom:12px;font:13px var(--mono);transition:opacity .3s}
+.heapobj .oh{padding:3px 8px;border-bottom:1px solid #9fbfe0;font-weight:700;color:var(--blue);display:flex;justify-content:space-between}
+.heapobj .of{padding:3px 8px}
+.heapobj.garb{opacity:.45;border-style:dashed;border-color:#888;background:#f2f2f2}
+.heapobj.garb .oh{color:#666}
+.heapobj.hl{box-shadow:0 0 0 3px #f5d76e}
+.staticbox{border:2px solid var(--purple);background:var(--purple-l);border-radius:8px;padding:4px 8px;font:13px var(--mono);margin-bottom:12px}
+.mem svg.arrows{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.stepper{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-top:10px}
+@media (max-width:980px){.stepper{grid-template-columns:1fr}}
+.codepanel{background:var(--code);color:var(--code-ink);border-radius:8px;font:12.8px/1.55 var(--mono);padding:8px 0;overflow:auto;max-height:420px}
+.codepanel div{white-space:pre;padding:0 12px}
+.codepanel div.hl{background:#3d4a2a;box-shadow:inset 4px 0 0 #c5e26b}
+.codepanel .ln{display:inline-block;width:24px;color:#6c7886;user-select:none}
+.stepbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.stepbar .count{font-size:13px;color:var(--muted)}
+
+/* erişim matrisi */
+table.acc td.cell{text-align:center;cursor:pointer;font-weight:700;font-size:18px;user-select:none}
+table.acc td.cell:hover{outline:2px solid var(--blue)}
+table.acc td.cell.y{background:var(--green-l);color:var(--green)}
+table.acc td.cell.n{background:var(--red-l);color:var(--red)}
+table.acc td.cell.q{background:#fafafa;color:#bbb}
+table.acc td.cell.sel{outline:3px solid var(--orange)}
+.pkg{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
+.pkg .box{border:2px dashed #8a96a3;border-radius:10px;padding:8px 12px;min-width:230px}
+.pkg .box b{font-family:var(--mono)}
+.pkg .cls{border:1.5px solid #55606b;border-radius:6px;padding:4px 8px;margin:6px 0;font:13px var(--mono);background:#fff;cursor:pointer}
+.pkg .cls.on{background:var(--orange-l);border-color:var(--orange)}
+
+/* derlenir mi kartları */
+.cq{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fcfcfa}
+.cq pre.code{margin:6px 0}
+.qnum{font-weight:700;color:var(--java);margin-right:6px}
+.quiz .q{border-top:1px solid var(--line);padding:14px 0} .quiz .q:first-child{border-top:none}
+.score{font-weight:700}
+.rnd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.rnd span{font:13px var(--mono);padding:3px 8px;border-radius:6px;background:#eef1f4}
+.rnd.same span{background:var(--green-l)}
+.plane{border:1px solid var(--line);border-radius:10px;background:#fbfcfd;cursor:crosshair;display:block}
+footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
+
+/* ---- ek stiller ---- */
+.mem.three{grid-template-columns:minmax(170px,1fr) minmax(150px,.9fr) minmax(170px,1fr)}
+@media (max-width:760px){.mem.three{grid-template-columns:1fr 1fr 1fr;gap:18px}}
+.heapobj.arr{border-color:var(--teal);background:var(--teal-l)}
+.heapobj.arr .oh{color:var(--teal);border-bottom-color:#9fd3d4}
+.heapobj.str{border-color:#9a7b2c;background:#fbf4e1}
+.heapobj.str .oh{color:#7d6220}
+.heapobj.dt{border-color:var(--purple);background:var(--purple-l)}
+.heapobj.dt .oh{color:var(--purple)}
+.of.rf{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.of .ref{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--blue)}
+.of .nul{color:var(--red);font-weight:600}
+.of.hl{background:#fff1b8}
+.var .vl{overflow-wrap:anywhere;font-size:12.5px}
+/* kapsam gezgini */
+.scopecode{background:var(--code);color:var(--code-ink);border-radius:8px;font:13.5px/1.75 var(--mono);padding:8px 0;overflow-x:auto}
+.scopecode div{white-space:pre;padding:0 12px;border-left:4px solid transparent}
+.scopecode div.in{background:#24423a;border-left-color:#5fd4a8}
+.scopecode div.sh{background:#4a2a2a;border-left-color:#ff8d8d}
+.scopecode div.decl{background:#3d4a2a;border-left-color:#c5e26b}
+.scopecode .ln{display:inline-block;width:24px;color:#6c7886;user-select:none}
+.scopecode .u{border-bottom:2px dotted #f5d76e;cursor:pointer;border-radius:2px}
+.scopecode .u:hover,.scopecode .u.on{background:#f5d76e;color:#1f2530}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{font:12.5px var(--mono);padding:4px 9px}
+.chips button .k{font:11px system-ui;color:var(--muted);margin-left:5px}
+.chips button.on .k{color:#ddd}
+.chain{font:14px var(--mono);background:#eef1f4;border-radius:8px;padding:8px 12px;margin:8px 0;word-break:break-all}
+.chain .seg{background:var(--blue-l);border-radius:4px;padding:1px 3px}
+.verdict{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Java'da Nesneler ve Sınıflar — Ek</h1>
+  <p>Nesne dizileri · Değiştirilemez nesneler ve sınıflar · Değişkenlerin kapsamı · <code style="background:none;color:#fff">this</code> referansı</p>
+</div></header>
+<nav class="toc"><div class="wrap">
+  <a href="#s10">10 · Nesne dizileri</a><a href="#s11">11 · Değiştirilemez nesneler</a>
+  <a href="#s12">12 · Değişkenlerin kapsamı</a><a href="#s13">13 · this referansı</a><a href="#s14">14 · Kendini sına</a>
+</div></nav>
+
+<main>
+<section>
+<p style="margin:0">Bu sayfa <b>java_nesneler_siniflar.html</b> ders notunun devamıdır ve bölüm numaraları oradan sürer. Örneklerde aynı <code>Circle</code> sınıfı kullanılır: <code>private double radius</code>, <code>Circle()</code> / <code>Circle(double)</code> yapıcıları, <code>getRadius()</code>, <code>setRadius()</code> (negatif değeri 0 yapar) ve <code>getArea()</code>. Bellek şekillerinde <b>yığın</b> (stack) yerel değişkenleri, <b>öbek</b> (heap) nesneleri gösterir.</p>
+</section>
+
+<!-- =================== 10 =================== -->
+<section id="s10">
+<h2><span class="num">10</span>Nesne dizileri</h2>
+<p>Bir dizi, temel tipteki değerler gibi nesneleri de tutabilir. Ancak nesne dizisinin elemanları nesnelerin kendisi değil, <b>nesnelere referanslardır</b>.</p>
+<pre class="code">Circle[] circleArray = <span class="k">new</span> Circle[10];   <span class="c">// 10 referanslık dizi: hepsi null, henüz HİÇ Circle yok</span>
+<span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; circleArray.length; i++)
+    circleArray[i] = <span class="k">new</span> Circle();       <span class="c">// nesneler tek tek oluşturulur</span></pre>
+<p>Bu yüzden nesne dizisinde <b>iki düzey referans</b> vardır: <code>circleArray</code> değişkeni dizi nesnesini, dizinin her elemanı da bir <code>Circle</code> nesnesini gösterir. <code>circleArray[1].getArea()</code> ifadesi önce diziye, sonra 1. elemanın gösterdiği daireye gider.</p>
+
+<h3>Adım adım: dizi oluşturma ve doldurma</h3>
+<div id="stepArr"></div>
+
+<div class="note warn"><b class="t">En sık yapılan hata: nesneleri oluşturmayı unutmak</b>
+<code>new Circle[3]</code> yalnızca diziyi oluşturur. Elemanlar <code>null</code>'dır, bu yüzden döngü olmadan eleman kullanılırsa:
+<pre class="code">Circle[] circleArray = <span class="k">new</span> Circle[3];
+System.out.println(circleArray[0]);        <span class="c">// null</span>
+<span class="k">double</span> a = circleArray[0].getArea();</pre>
+<pre class="err">Exception in thread "main" java.lang.NullPointerException:
+    Cannot invoke "Circle.getArea()" because "circleArray[0]" is null</pre>
+Aynı kural <code>String[] names = new String[2];</code> için de geçerlidir: <code>Arrays.toString(names)</code> → <code>[null, null]</code>.</div>
+
+<h3>Deney: rastgele dairelerin toplam alanı</h3>
+<p>Aşağıdaki program <code>n</code> daireden oluşan bir dizi kurar, yarıçapları rastgele seçer ve toplam alanı hesaplar. Sayfadaki üretici Java'nın <code>Random</code> algoritmasını, tablo da Java'nın <code>printf</code> yuvarlamasını birebir uygular. Örneğin n = 5 ve tohum = 7 için çıktı, gerçek Java çıktısıyla karakteri karakterine aynıdır.</p>
+<div class="grid2">
+<div>
+<pre class="code"><span class="k">public static</span> Circle[] createCircleArray(<span class="k">int</span> n, <span class="k">long</span> seed) {
+    Random rnd = <span class="k">new</span> Random(seed);
+    Circle[] circleArray = <span class="k">new</span> Circle[n];
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; circleArray.length; i++)
+        circleArray[i] = <span class="k">new</span> Circle(rnd.nextDouble() * 100);
+    <span class="k">return</span> circleArray;
+}
+<span class="k">public static double</span> sum(Circle[] circleArray) {
+    <span class="k">double</span> sum = 0;
+    <span class="k">for</span> (Circle c : circleArray)   <span class="c">// her elemanın gösterdiği nesne</span>
+        sum += c.getArea();
+    <span class="k">return</span> sum;
+}
+<span class="c">// yazdırma: printf("%-12.2f%-15.2f%n", c.getRadius(), c.getArea())</span></pre>
+<div class="row">
+  <label class="small">n:</label><input type="number" id="taN" value="5" min="1" max="8" style="width:70px">
+  <label class="small">tohum:</label><input type="number" id="taSeed" value="7" style="width:90px">
+  <button class="pri" id="taGo">Çalıştır</button>
+</div>
+</div>
+<div>
+<div class="console" id="taOut" style="max-height:none"></div>
+</div>
+</div>
+<div id="taMem" style="margin-top:10px"></div>
+
+<h3>Dizi kopyalama: atama mı, <code>clone()</code> mu?</h3>
+<p>Bir nesne dizisini kopyalarken neyin kopyalandığına dikkat edin. <code>b = a</code> yalnızca dizi referansını kopyalar. <code>a.clone()</code> ise <b>yeni bir dizi</b> oluşturur, ama içine <b>aynı nesnelerin referanslarını</b> koyar. Buna <b>sığ kopya</b> (shallow copy) denir.</p>
+<div id="stepClone"></div>
+</section>
+
+<!-- =================== 11 =================== -->
+<section id="s11">
+<h2><span class="num">11</span>Değiştirilemez nesneler ve sınıflar</h2>
+<p><b>Değiştirilemez nesne</b> (immutable object), oluşturulduktan sonra içeriği değiştirilemeyen nesnedir. Sınıfı da <b>değiştirilemez sınıf</b> olarak adlandırılır. En bilinen örnek <code>String</code>'dir:</p>
+<pre class="code">String s = <span class="s">"Java"</span>;
+s.toUpperCase();          <span class="c">// yeni bir String döndürür; s'nin gösterdiği nesne değişmez</span>
+System.out.println(s);    <span class="c">// Java</span>
+s = s.toUpperCase();      <span class="c">// s artık YENİ nesneyi gösteriyor</span>
+System.out.println(s);    <span class="c">// JAVA</span></pre>
+<p>Değiştirilemez nesneler güvenle paylaşılabilir. Bir metoda verildiğinde metodun onu bozacağından endişe edilmez, çok iş parçacıklı programlarda kilit gerekmez.</p>
+
+<div class="note ok"><b class="t">Bir sınıfın değiştirilemez olması için üç koşul</b>
+<ol style="margin:4px 0 0 18px;padding:0">
+<li>Tüm veri alanları <code>private</code> olmalıdır.</li>
+<li>Değiştirici (mutator/setter) metot bulunmamalıdır.</li>
+<li>Hiçbir okuma metodu, <b>değiştirilebilir</b> bir veri alanına <b>referans döndürmemelidir</b>.</li>
+</ol>
+<span class="muted" style="font-size:14px">Ek iyi uygulamalar: alanları <code>final</code> yapmak, sınıfı <code>final</code> yapmak (alt sınıf değiştirilebilirlik eklemesin) ve yapıcıya gelen değiştirilebilir nesnelerin kopyasını almak (savunmacı kopya).</span></div>
+
+<h3>Üçüncü koşul neden gerekli? Adım adım bir sızıntı</h3>
+<pre class="code"><span class="k">public class</span> Student {
+    <span class="k">private final int</span> id;
+    <span class="k">private final</span> String name;
+    <span class="k">private final</span> Date dateCreated;          <span class="c">// Date DEĞİŞTİRİLEBİLİR bir sınıf</span>
+    <span class="k">public</span> Student(<span class="k">int</span> ssn, String newName) {
+        id = ssn; name = newName; dateCreated = <span class="k">new</span> Date(0);
+    }
+    <span class="k">public int</span> getId() { <span class="k">return</span> id; }
+    <span class="k">public</span> String getName() { <span class="k">return</span> name; }
+    <span class="k">public</span> Date getDateCreated() { <span class="k">return</span> dateCreated; }   <span class="c">// ← iç nesnenin referansı dışarı sızıyor</span>
+}</pre>
+<p>Alanların hepsi <code>private final</code> ve setter yok. Yine de sınıf değiştirilemez <b>değildir</b>:</p>
+<div id="stepLeak"></div>
+
+<h3>Düzeltme: savunmacı kopya</h3>
+<div class="grid2">
+<pre class="code"><span class="k">public final class</span> SafeStudent {
+    <span class="k">private final int</span> id;
+    <span class="k">private final</span> String name;
+    <span class="k">private final</span> Date dateCreated;
+    <span class="k">public</span> SafeStudent(<span class="k">int</span> ssn, String newName, Date created) {
+        id = ssn; name = newName;
+        dateCreated = <span class="k">new</span> Date(created.getTime());   <span class="c">// girişte kopya</span>
+    }
+    <span class="k">public</span> Date getDateCreated() {
+        <span class="k">return new</span> Date(dateCreated.getTime());      <span class="c">// çıkışta kopya</span>
+    }
+    <span class="c">// getId(), getName() aynı</span>
+}</pre>
+<div>
+<pre class="code">Date orig = <span class="k">new</span> Date(0);
+SafeStudent t = <span class="k">new</span> SafeStudent(1, <span class="s">"Can"</span>, orig);
+t.getDateCreated().setTime(5000);   <span class="c">// kopyayı değiştirir</span>
+orig.setTime(7000);                 <span class="c">// dışarıdaki nesneyi değiştirir</span>
+System.out.println(t.getDateCreated().getTime());   <span class="c">// 0</span></pre>
+<p>Ne dönen kopyayı değiştirmek ne de yapıcıya verilen nesneyi sonradan değiştirmek <code>SafeStudent</code>'ı etkiler. <code>String</code> zaten değiştirilemez olduğu için <code>name</code>'in kopyalanmasına gerek yoktur.</p>
+</div>
+</div>
+
+<div class="note warn"><b class="t"><code>final</code> ≠ değiştirilemez</b>
+<code>final</code> yalnızca <b>değişkenin</b> başka bir nesneye yöneltilmesini engeller. Gösterdiği nesnenin içeriğini korumaz:
+<pre class="code"><span class="k">final int</span>[] arr = {1, 2, 3};
+arr[0] = 99;            <span class="c">// GEÇERLİ: dizinin içeriği değişti → 99</span>
+arr = <span class="k">new int</span>[3];      <span class="c">// HATA</span></pre>
+<pre class="err">error: cannot assign a value to final variable arr</pre></div>
+
+<div class="note pur"><b class="t">Modern Java: <code>record</code> (Java 16+)</b>
+Değiştirilemez veri sınıfları tek satırda yazılabilir. Derleyici <code>private final</code> alanları, yapıcıyı, <code>x()</code>/<code>y()</code> okuyucularını, <code>equals</code>, <code>hashCode</code> ve <code>toString</code>'i üretir. Setter üretmez:
+<pre class="code"><span class="k">record</span> Point(<span class="k">int</span> x, <span class="k">int</span> y) {}
+Point p = <span class="k">new</span> Point(3, 4);
+System.out.println(p + <span class="s">" "</span> + p.x() + <span class="s">" "</span> + p.equals(<span class="k">new</span> Point(3, 4)));
+<span class="c">// Point[x=3, y=4] 3 true</span>
+p.x = 5;   <span class="c">// error: cannot assign a value to final variable x</span></pre>
+Bileşenler değiştirilebilir nesnelerse (ör. <code>Date</code>, dizi) record da yalnızca <b>sığ</b> değiştirilemezdir. Savunmacı kopya yine gerekir.</div>
+
+<h3>Değiştirilemez mi? Karar verin</h3>
+<div id="immQ"></div>
+</section>
+
+<!-- =================== 12 =================== -->
+<section id="s12">
+<h2><span class="num">12</span>Değişkenlerin kapsamı</h2>
+<p>Bir değişkenin <b>kapsamı</b> (scope), programın o değişkene başvurulabilen bölümüdür.</p>
+<table class="t">
+<tr><th>Değişken türü</th><th>Kapsamı</th></tr>
+<tr><td>Örnek ve static değişkenler (veri alanları)</td><td><b>Tüm sınıf.</b> Sınıfın içinde nerede bildirildiklerinin önemi yoktur: sınıfın sonunda bildirilen bir alan baştaki bir metotta kullanılabilir.</td></tr>
+<tr><td>Metot parametresi</td><td>Metodun tüm gövdesi.</td></tr>
+<tr><td>Yerel değişken</td><td>Bildirildiği satırdan, içinde bulunduğu <b>bloğun</b> <code>}</code> karakterine kadar. Kullanılmadan önce değer verilmelidir.</td></tr>
+<tr><td><code>for</code> başlığındaki değişken</td><td>Yalnızca döngünün kendisi.</td></tr>
+</table>
+
+<h3>Deney: kapsam gezgini</h3>
+<p>Bir bildirime tıklayın: kapsamı <span style="background:#24423a;color:#fff;padding:0 6px;border-radius:4px">yeşil</span> ile, gölgelendiği satırlar <span style="background:#4a2a2a;color:#fff;padding:0 6px;border-radius:4px">kırmızı</span> ile işaretlenir. Kod içindeki <span style="border-bottom:2px dotted #c69a00">noktalı altı çizili</span> bir kullanıma tıklarsanız, o adın hangi bildirime bağlandığı gösterilir.</p>
+<div class="chips" id="scChips"></div>
+<div class="grid2">
+  <div class="scopecode" id="scCode"></div>
+  <div>
+    <div class="msg" id="scMsg">Bir bildirim ya da kullanım seçin.</div>
+    <p style="margin-top:10px"><b>Çalıştırma</b> (<code>new Scope().m(2)</code>, ardından <code>getX()</code>):</p>
+    <div class="console">15
+y = 12, count = 36, w = 1.5
+10</div>
+    <p class="muted" style="font-size:13.5px">Satır 6'da <code>x</code> alanı (10) kullanılır: y = 2 + 10 = 12. Döngüde z = 0, 12, 24 olur ve count = 36. Satır 13'te <code>x</code> yerel değişkendir (5), <code>this.x</code> ise alandır (10): 5 + 10 = 15.</p>
+  </div>
+</div>
+
+<div class="note"><b class="t">Gölgeleme (shadowing)</b>Yerel bir değişken bir alanla aynı ada sahipse, kapsamı boyunca <b>yerel olan önceliklidir</b> ve alan gizlenir. Gizlenen alana <code>this.ad</code> (örnek alanı) ya da <code>SınıfAdı.ad</code> (static alan) ile erişilir. Karışıklığı önlemek için, metot parametreleri dışında yerel değişkenlere alan adlarını vermemek iyi bir alışkanlıktır.</div>
+<div class="grid2">
+<pre class="code"><span class="k">public class</span> F {
+    <span class="k">private int</span> x = 0;
+    <span class="k">private int</span> y = 0;
+    <span class="k">public void</span> p() {
+        <span class="k">int</span> x = 1;     <span class="c">// alan x'i gölgeler</span>
+        System.out.println(<span class="s">"x = "</span> + x);
+        System.out.println(<span class="s">"y = "</span> + y);
+    }
+}</pre>
+<div><p><code>new F().p()</code> çıktısı:</p><div class="console">x = 1
+y = 0</div><p class="muted" style="font-size:14px"><code>x</code> yerel değişkene (1), <code>y</code> ise gölgelenmediği için alana (0) bağlanır.</p></div>
+</div>
+
+<h3>Derlenir mi?</h3>
+<div id="scopeQ"></div>
+</section>
+
+<!-- =================== 13 =================== -->
+<section id="s13">
+<h2><span class="num">13</span><code>this</code> referansı</h2>
+<p><code>this</code>, bir örnek metodu ya da yapıcı içinde <b>o anda üzerinde çalışılan nesnenin</b> kendisine referanstır. <code>c1.setRadius(5)</code> çağrısında metodun içindeki <code>this</code>, <code>c1</code>'in gösterdiği nesnedir. <code>c2.setRadius(8)</code> çağrısında ise <code>c2</code>'nin nesnesidir. Örnek metotları içinde yazılan <code>radius</code> aslında <code>this.radius</code>'un kısaltmasıdır.</p>
+
+<h3>Adım adım: aynı metot, farklı <code>this</code></h3>
+<div id="stepThis"></div>
+
+<h3>1. Kullanım: gizlenen alana erişmek</h3>
+<p>Setter parametresine alanla aynı ad verilmesi yaygındır. Bu durumda parametre alanı gizler ve alana yalnızca <code>this</code> ile ulaşılır:</p>
+<div class="row"><span id="hidMode"><button class="on" data-v="0">Hatalı: radius = radius;</button> <button data-v="1">Doğru: this.radius = radius;</button></span></div>
+<div id="stepHidden"></div>
+<div class="note">Static bir alan gizlenmişse <code>this</code> yerine sınıf adı kullanılır: <code>F.k = k;</code>. Static metotlarda <code>this</code> yoktur:
+<pre class="err">static void m() { this.r = 1; }
+error: non-static variable this cannot be referenced from a static context</pre></div>
+
+<h3>2. Kullanım: aynı sınıfın başka bir yapıcısını çağırmak</h3>
+<div class="grid2">
+<pre class="code"><span class="k">public</span> Circle(<span class="k">double</span> radius) {
+    System.out.println(<span class="s">"Circle(double) çalıştı"</span>);
+    <span class="k">this</span>.radius = radius;      <span class="c">// 1. kullanım</span>
+}
+<span class="k">public</span> Circle() {
+    <span class="k">this</span>(1.0);                  <span class="c">// 2. kullanım: diğer yapıcıyı çağır</span>
+    System.out.println(<span class="s">"Circle() çalıştı"</span>);
+}</pre>
+<div>
+<p><code>new Circle()</code> çıktısı:</p>
+<div class="console">Circle(double) çalıştı
+Circle() çalıştı</div>
+<p style="font-size:14.5px">Ortak başlatma kodu tek bir yapıcıda toplanır, diğerleri ona <code>this(...)</code> ile yönlendirilir. Yaygın uygulama, en çok parametre alan yapıcıyı "asıl" yapıcı olarak kullanmaktır.</p>
+</div>
+</div>
+<div class="note warn"><b class="t">"<code>this(...)</code> ilk ifade olmalı" kuralı ve Java sürümleri</b>
+JDK 21 dahil olmak üzere önceki sürümlerde <code>this(...)</code> yapıcının <b>ilk ifadesi</b> olmak zorundadır:
+<pre class="err">Circle() { System.out.println("x"); this(1.0); }
+error: call to this must be first statement in constructor</pre>
+<b>JDK 25</b> ile kalıcılaşan <i>Flexible Constructor Bodies</i> (JEP 513) özelliğinden sonra <code>this(...)</code> ya da <code>super(...)</code>'dan önce, oluşturulan nesneye başvurmayan ifadeler (ör. parametre doğrulama, yerel hesaplama) yazılabilir. Ders kitapları ve sınavlar çoğunlukla eski kuralı esas alır. Öğrencilere hangi JDK'nın kullanıldığını belirtmek yararlı olur.</div>
+
+<h3>3. Kullanım: nesnenin kendisini döndürmek ya da aktarmak</h3>
+<p><code>return this;</code> ile metot çağrıları <b>zincirlenebilir</b>. Her çağrı aynı nesneyi döndürdüğü için bir sonraki çağrı aynı nesne üzerinde çalışır:</p>
+<pre class="code"><span class="k">public</span> Circle setRadius(<span class="k">double</span> radius) { <span class="k">this</span>.radius = radius; <span class="k">return this</span>; }
+<span class="k">public</span> Circle grow(<span class="k">double</span> k) { radius *= k; <span class="k">return this</span>; }</pre>
+<div class="card">
+<div class="row">
+  <button class="code" data-ch="set2">.setRadius(2)</button>
+  <button class="code" data-ch="set5">.setRadius(5)</button>
+  <button class="code" data-ch="g3">.grow(3)</button>
+  <button class="code" data-ch="g05">.grow(0.5)</button>
+  <button id="chReset">Sıfırla</button>
+</div>
+<div class="chain" id="chExpr"></div>
+<div class="console" id="chOut"></div>
+</div>
+<p style="margin-top:12px"><code>this</code> bir argüman olarak da aktarılabilir ya da başka bir nesneyle karşılaştırmada kullanılabilir:</p>
+<pre class="code"><span class="k">public boolean</span> isBiggerThan(Circle other) {
+    <span class="k">return this</span>.radius &gt; other.radius;    <span class="c">// "bu" daire ile "öteki" daire</span>
+}
+<span class="c">// c.radius = 6.0 iken: c.isBiggerThan(new Circle(5)) → true</span></pre>
+</section>
+
+<!-- =================== 14 =================== -->
+<section id="s14">
+<h2><span class="num">14</span>Kendini sına</h2>
+<div class="quiz" id="quiz"></div>
+<div class="row"><span class="score" id="quizScore"></span></div>
+</section>
+</main>
+<footer>Java'da Nesneler ve Sınıflar (Ek) · Etkileşimli ders notu. Tüm kod örnekleri, çıktılar ve derleyici hata metinleri OpenJDK 21 ile derlenip çalıştırılarak doğrulanmıştır. Rastgele sayı üreticisi <code>java.util.Random</code>'ın, sayı biçimlendirme <code>printf("%.2f")</code>'in kurallarını birebir uygular.</footer>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function jd(x){
+  if(!isFinite(x)) return isNaN(x)?"NaN":(x>0?"Infinity":"-Infinity");
+  if(x===0) return Object.is(x,-0)?"-0.0":"0.0";
+  const a=Math.abs(x);
+  if(a>=1e-3 && a<1e7){ const s=String(x); return s.includes(".")?s:s+".0"; }
+  let [m,e]=x.toExponential().split("e"); if(!m.includes(".")) m+=".0"; return m+"E"+(+e);
+}
+/* Java String.format("%.df") — HALF_UP, kısa ondalık gösterim üzerinden */
+function jfix(x,d){
+  if(!isFinite(x)) return isNaN(x)?"NaN":(x>0?"Infinity":"-Infinity");
+  const neg = x<0 || Object.is(x,-0);
+  let s=String(Math.abs(x)); let [mant,exp]=s.split("e"); exp=exp?+exp:0;
+  let [ip,fp=""]=mant.split("."); let digits=ip+fp, pointPos=ip.length+exp;
+  if(pointPos<=0){ digits="0".repeat(1-pointPos)+digits; pointPos=1; }
+  else if(pointPos>digits.length){ digits=digits+"0".repeat(pointPos-digits.length); }
+  let I=digits.slice(0,pointPos), Fr=digits.slice(pointPos);
+  if(Fr.length<=d) Fr=Fr.padEnd(d,"0");
+  else { let num=I+Fr.slice(0,d);
+    if(Fr[d]>="5"){ const arr=num.split(""); let i=arr.length-1;
+      while(i>=0){ if(arr[i]==="9"){arr[i]="0";i--;} else {arr[i]=String(+arr[i]+1);break;} }
+      if(i<0) arr.unshift("1"); num=arr.join(""); }
+    I=num.slice(0,num.length-d); Fr=num.slice(num.length-d); }
+  I=I.replace(/^0+(?=\d)/,"");
+  return (neg?"-":"")+(d>0?I+"."+Fr:I);
+}
+class JRandom{
+  static MASK=(1n<<48n)-1n;
+  constructor(seed){ this.s=(BigInt.asIntN(64,BigInt(seed)) ^ 0x5DEECE66Dn) & JRandom.MASK; }
+  next(bits){ this.s=(this.s*0x5DEECE66Dn + 0xBn) & JRandom.MASK; return Number(BigInt.asIntN(32, this.s >> BigInt(48-bits))); }
+  nextDouble(){ return ((this.next(26)*134217728) + this.next(27)) * 2**-53; }
+}
+window.jfix=jfix; window.JRandom=JRandom;
+const areaOf=r=>r*r*Math.PI, setR=v=>(v>=0?v:0);
+const ref=id=>({ref:id});
+
+/* ===== BELLEK GÖRSELLEŞTİRİCİ (diziler ve iç referanslar destekli) =====
+   heap öğesi: {id, cls, kind:'arr'|'str'|'dt'|undefined, col:1|2, f:[[ad, değer]], garb, hl, hlf:[alan adları]} */
+function valHtml(v){ return v===null?'<span class="nul">null</span>':(typeof v==="object"?`<span class="ref" data-to="${v.ref}"></span>`:esc(v)); }
+function renderMem(el, st){
+  const fr = st.frames.slice().reverse().map(f=>`<div class="frame ${f.act?"act":""}"><div class="fh">${esc(f.name)}${f.act?" · etkin":""}</div>${
+    f.vars.length? f.vars.map(v=>`<div class="var ${v.hl?"hl":""}"><span>${esc(v.n)}</span><span class="ty">${esc(v.t)}</span><span class="vl">${valHtml(v.v)}</span></div>`).join("")
+    : '<div class="var"><span class="muted">(değişken yok)</span><span></span><span></span></div>'}</div>`).join("");
+  const objHtml=o=>`<div class="heapobj ${o.kind||""} ${o.garb?"garb":""} ${o.hl?"hl":""}" data-id="${o.id}"><div class="oh"><span>${esc(o.cls)}</span><span>#${o.id.slice(1)}${o.garb?" · çöp":""}</span></div>${
+      o.f.map(([k,v])=>`<div class="of ${typeof v==="object"?"rf":""} ${(o.hlf||[]).includes(k)?"hl":""}"><span>${esc(k)}${typeof v==="object"?"":" = "+valHtml(v)}</span>${typeof v==="object"?valHtml(v):""}</div>`).join("")}</div>`;
+  const mid=st.heap.filter(o=>o.col===1), right=st.heap.filter(o=>o.col!==1);
+  const three=mid.length>0;
+  el.innerHTML = `<div class="mem ${three?"three":""}"><div><div class="colh">Yığın (stack)</div>${fr}</div>${
+    three?`<div><div class="colh">Öbek (heap)</div>${mid.map(objHtml).join("")}</div>`:""}<div><div class="colh">${three?"&nbsp;":"Öbek (heap)"}</div>${right.length?right.map(objHtml).join(""):'<div class="muted" style="font-size:13px">(nesne yok)</div>'}</div><svg class="arrows"></svg></div>`;
+  drawArrows(el.querySelector(".mem"));
+}
+function drawArrows(mem){
+  const svg=mem.querySelector("svg.arrows"); const R=mem.getBoundingClientRect();
+  svg.setAttribute("width",R.width); svg.setAttribute("height",R.height);
+  let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fb0"/></marker></defs>`;
+  mem.querySelectorAll(".ref").forEach(d=>{
+    const t=mem.querySelector(`.heapobj[data-id="${d.dataset.to}"]`); if(!t) return;
+    const a=d.getBoundingClientRect(), b=t.getBoundingClientRect();
+    const x1=a.left+a.width/2-R.left, y1=a.top+a.height/2-R.top;
+    let x2=b.left-R.left, y2=b.top+13-R.top;
+    if(x2 < x1-10){ x2=b.right-R.left; const k=60; h+=`<path d="M${x1},${y1} C${x1+k},${y1} ${x2+k},${y2} ${x2+2},${y2}" fill="none" stroke="#2f6fb0" stroke-width="2" marker-end="url(#ah)"/>`; return; }
+    const k=Math.max(30,(x2-x1)*0.5);
+    h+=`<path d="M${x1},${y1} C${x1+k},${y1} ${x2-k},${y2} ${x2},${y2}" fill="none" stroke="#2f6fb0" stroke-width="2" marker-end="url(#ah)"/>`;
+  });
+  svg.innerHTML=h;
+}
+window.addEventListener("resize",()=>$$(".mem").forEach(drawArrows));
+function makeStepper(root, prog){
+  root.innerHTML = `<div class="stepper"><div><div class="codepanel"></div>
+    <div class="stepbar"><button data-a="first">⏮</button><button data-a="prev">◀ Geri</button><button data-a="next" class="pri">İleri ▶</button><button data-a="last">⏭</button><span class="count"></span></div>
+    <div class="msg"></div></div><div><div class="memhost"></div><div style="margin-top:8px"><b style="font-size:14px">Konsol</b></div><div class="console"></div></div></div>`;
+  const cp=root.querySelector(".codepanel"), msg=root.querySelector(".msg"), cnt=root.querySelector(".count"), mh=root.querySelector(".memhost"), con=root.querySelector(".console");
+  let P=prog, i=0;
+  const drawCode=()=>{ cp.innerHTML=P.code.map((t,k)=>`<div><span class="ln">${k+1}</span>${esc(t)}</div>`).join(""); };
+  function show(){
+    const s=P.steps[i];
+    [...cp.children].forEach((d,k)=>d.classList.toggle("hl", s.line===k || (Array.isArray(s.line)&&s.line.includes(k))));
+    const hl=cp.querySelector(".hl"); if(hl) cp.scrollTop=Math.max(0,hl.offsetTop-cp.offsetTop-90);
+    msg.className="msg"+(s.kind?" "+s.kind:""); msg.innerHTML=s.msg;
+    renderMem(mh,s.st);
+    con.innerHTML=s.out.map(l=>l.startsWith("!")?`<span class="e">${esc(l.slice(1))}</span>`:esc(l)).join("\n");
+    cnt.textContent=`Adım ${i+1} / ${P.steps.length}`;
+    root.querySelector('[data-a=prev]').disabled=root.querySelector('[data-a=first]').disabled=i===0;
+    root.querySelector('[data-a=next]').disabled=root.querySelector('[data-a=last]').disabled=i>=P.steps.length-1;
+  }
+  root.querySelector('[data-a=first]').onclick=()=>{i=0;show();};
+  root.querySelector('[data-a=prev]').onclick=()=>{if(i>0){i--;show();}};
+  root.querySelector('[data-a=next]').onclick=()=>{if(i<P.steps.length-1){i++;show();}};
+  root.querySelector('[data-a=last]').onclick=()=>{i=P.steps.length-1;show();};
+  drawCode(); show();
+  return { load(p){P=p;i=0;drawCode();show();} };
+}
+const circ=(id,r,x={})=>({id,cls:"Circle",col:2,f:[["radius",jd(r)]],...x});
+function cardQuiz(host, items){
+  items.forEach((q,i)=>{
+    const d=document.createElement("div"); d.className="cq";
+    d.innerHTML=`<span class="qnum">${i+1}.</span>${q.title?`<b>${q.title}</b>`:""}<pre class="code">${esc(q.code)}</pre><div class="opts verdict">${q.opts.map((o,k)=>`<button data-k="${k}">${o}</button>`).join("")}</div><div class="fb"></div>`;
+    d.querySelectorAll(".opts button").forEach(b=>b.onclick=()=>{
+      const k=+b.dataset.k, right=k===q.ans, fb=d.querySelector(".fb");
+      d.querySelectorAll(".opts button").forEach(x=>x.classList.toggle("right",+x.dataset.k===q.ans)); if(!right) b.classList.add("wrong");
+      fb.className="fb show "+(right?"good":"bad"); fb.innerHTML=(right?"<b>Doğru.</b> ":"<b>Yanlış.</b> ")+q.ex+(q.err?`<pre class="err">${esc(q.err)}</pre>`:"")+(q.out?`<div class="console" style="margin-top:6px">${esc(q.out)}</div>`:"");
+    });
+    host.appendChild(d);
+  });
+}
+
+/* =========================================================
+   10. Nesne dizileri
+   ========================================================= */
+(function(){
+  const code=[
+    "Circle[] circleArray = new Circle[3];",
+    "System.out.println(circleArray[0]);",
+    "for (int i = 0; i < circleArray.length; i++)",
+    "    circleArray[i] = new Circle(i + 1);",
+    "double a = circleArray[1].getArea();",
+    "System.out.println(a);",
+  ];
+  const steps=[]; const out=[];
+  let slots=[null,null,null]; const objs=[];
+  const S=(line,msg,vars,hl={},kind)=>{
+    const arr={id:"o1",cls:"Circle[]",kind:"arr",col:1,f:[["length","3"],...slots.map((s,k)=>[`[${k}]`,s?ref(s):null])],hlf:hl.f||[]};
+    steps.push({line,msg,kind,st:{frames:[{name:"main",act:true,vars}],heap:[arr,...objs.map(o=>circ(o.id,o.r,{hl:hl.o===o.id}))]},out:out.slice()});
+  };
+  steps.push({line:-1,msg:"Başlangıç.",st:{frames:[{name:"main",act:true,vars:[]}],heap:[]},out:[]});
+  const cav=(h)=>({n:"circleArray",t:"Circle[]",v:ref("o1"),hl:h});
+  S(0,"<code>new Circle[3]</code> öbekte 3 elemanlı bir <b>referans dizisi</b> oluşturdu. Tüm elemanlar <code>null</code>. Henüz hiç Circle nesnesi yok!",[cav(1)],{f:["[0]","[1]","[2]"]});
+  out.push("null"); S(1,"<code>circleArray[0]</code> null olduğu için <code>null</code> yazdırıldı.",[cav()],{f:["[0]"]});
+  for(let i=0;i<3;i++){
+    S(2,`<code>i = ${i}</code> &lt; 3 → döngü sürüyor.`,[cav(),{n:"i",t:"int",v:String(i),hl:1}]);
+    const id="o"+(i+2); objs.push({id,r:i+1}); slots[i]=id;
+    S(3,`<code>new Circle(${i+1})</code> oluşturuldu. Referansı dizinin <code>[${i}]</code> elemanına yazıldı.`,[cav(),{n:"i",t:"int",v:String(i)}],{f:[`[${i}]`],o:id});
+  }
+  S(2,"<code>i = 3</code> → döngü bitti. <code>i</code>'nin kapsamı da sona erdi.",[cav()]);
+  S(4,"<code>circleArray[1].getArea()</code>: önce dizinin 1. elemanına, oradan da gösterdiği daireye (r = 2.0) gidildi. İki düzey referans izlendi.",[cav(),{n:"a",t:"double",v:jd(areaOf(2)),hl:1}],{f:["[1]"],o:"o3"});
+  out.push(jd(areaOf(2))); S(5,"Alan = 2 × 2 × π.",[cav(),{n:"a",t:"double",v:jd(areaOf(2))}],{},"ok");
+  makeStepper($("#stepArr"),{code,steps});
+
+  // Toplam alan deneyi
+  function runTA(){
+    const n=Math.max(1,Math.min(8,Math.floor(+$("#taN").value||1)));
+    let seedStr=String($("#taSeed").value||"0").trim(); if(!/^-?\d+$/.test(seedStr)) seedStr="0";
+    const r=new JRandom(BigInt(seedStr)); const radii=[]; for(let i=0;i<n;i++) radii.push(setR(r.nextDouble()*100));
+    const lines=["Yarıçap".padEnd(12)+"Alan".padEnd(15)];
+    let sum=0; radii.forEach(x=>{ lines.push(jfix(x,2).padEnd(12)+jfix(areaOf(x),2).padEnd(15)); });
+    for(const x of radii) sum+=areaOf(x);
+    lines.push("-----------------------------"); lines.push("Toplam alan".padEnd(12)+jfix(sum,2).padEnd(15));
+    $("#taOut").textContent=lines.join("\n");
+    renderMem($("#taMem"),{frames:[{name:"main",act:true,vars:[{n:"circleArray",t:"Circle[]",v:ref("o1")}]}],
+      heap:[{id:"o1",cls:`Circle[] (length ${n})`,kind:"arr",col:1,f:radii.map((x,k)=>[`[${k}]`,ref("o"+(k+2))])},
+            ...radii.map((x,k)=>({id:"o"+(k+2),cls:"Circle",col:2,f:[["radius",jd(x)]]}))]});
+    return lines.join("\n");
+  }
+  window.__taOut=runTA;
+  $("#taGo").onclick=runTA; runTA();
+
+  // clone vs atama
+  const ccode=[
+    "Circle[] a = { new Circle(1), new Circle(2) };",
+    "Circle[] b = a;",
+    "Circle[] c = a.clone();",
+    "System.out.println((b == a) + \" \" + (c == a) + \" \" + (c[0] == a[0]));",
+    "c[0].setRadius(9);",
+    "System.out.println(a[0].getRadius());",
+    "c[1] = new Circle(7);",
+    "System.out.println(a[1].getRadius());",
+  ];
+  const cs=[], co=[]; let r1=1;
+  const A=(hlf)=>({id:"a1",cls:"Circle[] (dizi A)",kind:"arr",col:1,f:[["[0]",ref("p1")],["[1]",ref("p2")]],hlf});
+  let cslots=[ref("p1"),ref("p2")], extra=[];
+  const Cc=(hlf)=>({id:"a2",cls:"Circle[] (dizi B)",kind:"arr",col:1,f:[["[0]",cslots[0]],["[1]",cslots[1]]],hlf});
+  const objs2=(hl)=>[circ("p1",r1,{hl:hl==="p1"}),circ("p2",2,{hl:hl==="p2"}),...extra.map(e=>circ(e,7,{hl:hl===e}))];
+  const V=(b,c,h)=>[{n:"a",t:"Circle[]",v:ref("a1"),hl:h==="a"},...(b?[{n:"b",t:"Circle[]",v:ref("a1"),hl:h==="b"}]:[]),...(c?[{n:"c",t:"Circle[]",v:ref("a2"),hl:h==="c"}]:[])];
+  const P=(line,msg,vars,heap,kind)=>cs.push({line,msg,kind,st:{frames:[{name:"main",act:true,vars}],heap},out:co.slice()});
+  P(0,"Bir dizi ve iki Circle nesnesi oluşturuldu.",V(0,0,"a"),[A(),...objs2()]);
+  P(1,"<code>b = a</code>: yalnızca <b>dizi referansı</b> kopyalandı. a ve b aynı diziyi gösteriyor.",V(1,0,"b"),[A(),...objs2()]);
+  P(2,"<code>a.clone()</code>: <b>yeni bir dizi</b> oluştu. Ama elemanlar aynı nesneleri gösteriyor (sığ kopya). Daireler kopyalanmadı.",V(1,1,"c"),[A(),Cc(["[0]","[1]"]),...objs2()]);
+  co.push("true false true"); P(3,"b == a → <b>true</b> (aynı dizi). c == a → <b>false</b> (farklı dizi). c[0] == a[0] → <b>true</b> (aynı daire).",V(1,1),[A(),Cc(),...objs2()]);
+  r1=9; P(4,"c[0] üzerinden daire değiştirildi. Bu daire a[0] ile <b>ortak</b>.",V(1,1,"c"),[A(),Cc(["[0]"]),...objs2("p1")]);
+  co.push("9.0"); P(5,"a[0] de değişikliği görüyor: <b>9.0</b>.",V(1,1,"a"),[A(["[0]"]),Cc(),...objs2("p1")],"ok");
+  extra=["p3"]; cslots=[ref("p1"),ref("p3")]; P(6,"<code>c[1]</code>'e yeni bir nesne yazıldı. Bu yalnızca <b>c dizisinin</b> elemanını değiştirir.",V(1,1,"c"),[A(),Cc(["[1]"]),...objs2("p3")]);
+  co.push("2.0"); P(7,"a[1] hâlâ eski daireyi gösteriyor: <b>2.0</b>.",V(1,1,"a"),[A(["[1]"]),Cc(),...objs2("p2")],"ok");
+  makeStepper($("#stepClone"),{code:ccode,steps:cs});
+})();
+
+/* =========================================================
+   11. Değiştirilemez nesneler
+   ========================================================= */
+(function(){
+  const code=[
+    "Student s = new Student(12345, \"Ayşe\");",
+    "Date d = s.getDateCreated();",
+    "System.out.println(s.getDateCreated().getTime());",
+    "d.setTime(200000);",
+    "System.out.println(s.getDateCreated().getTime());",
+  ];
+  const steps=[], out=[]; let t=0;
+  const H=(hl,hlf)=>[
+    {id:"s1",cls:"Student",col:1,f:[["id","12345"],["name",ref("t1")],["dateCreated",ref("d1")]],hlf:hlf||[]},
+    {id:"t1",cls:"String",kind:"str",col:2,f:[["değer",'"Ayşe"']]},
+    {id:"d1",cls:"Date",kind:"dt",col:2,f:[["time",String(t)]],hl:hl==="d1"},
+  ];
+  const S=(line,msg,vars,hl,hlf,kind)=>steps.push({line,msg,kind,st:{frames:[{name:"main",act:true,vars}],heap:H(hl,hlf)},out:out.slice()});
+  steps.push({line:-1,msg:"Başlangıç.",st:{frames:[{name:"main",act:true,vars:[]}],heap:[]},out:[]});
+  const sv=(h)=>({n:"s",t:"Student",v:ref("s1"),hl:h});
+  S(0,"Student nesnesi oluştu. Alanları <code>private final</code>. <code>dateCreated</code> ayrı bir <b>Date</b> nesnesini gösteriyor.",[sv(1)]);
+  S(1,"<code>getDateCreated()</code> iç Date nesnesinin <b>referansını</b> döndürdü. Artık dışarıdaki <code>d</code> de aynı nesneyi gösteriyor.",[sv(),{n:"d",t:"Date",v:ref("d1"),hl:1}],"d1",["dateCreated"]);
+  out.push("0"); S(2,"Oluşturma zamanı: 0.",[sv(),{n:"d",t:"Date",v:ref("d1")}]);
+  t=200000; S(3,"<code>d.setTime(200000)</code>: Student'a hiç dokunmadan, onun <b>private</b> alanının gösterdiği nesne değiştirildi!",[sv(),{n:"d",t:"Date",v:ref("d1"),hl:1}],"d1",[],"err");
+  out.push("200000"); S(4,"Öğrencinin oluşturma tarihi değişti: <b>200000</b>. <code>final</code>, alanın <b>başka</b> bir Date'e yöneltilmesini engeller, gösterdiği Date'in içeriğini korumaz. Üçüncü koşul ihlal edildi.",[sv(),{n:"d",t:"Date",v:ref("d1")}],"d1",["dateCreated"],"err");
+  makeStepper($("#stepLeak"),{code,steps});
+
+  const opts=["Değiştirilemez","Değiştirilebilir"];
+  cardQuiz($("#immQ"),[
+    {code:`public final class A {
+    private final int x;
+    public A(int x) { this.x = x; }
+    public int getX() { return x; }
+}`,opts,ans:0,ex:"Alan private, setter yok, okuyucu temel tipte bir değer döndürüyor. Üç koşul da sağlanıyor."},
+    {code:`public class B {
+    private int x;
+    public int getX() { return x; }
+    public void setX(int x) { this.x = x; }
+}`,opts,ans:1,ex:"<code>setX</code> bir değiştirici (mutator) metottur. İkinci koşul ihlal ediliyor."},
+    {code:`public class C {
+    public int x;
+    public C(int x) { this.x = x; }
+}`,opts,ans:1,ex:"Alan public: <code>c.x = 5</code> ile dışarıdan değiştirilebilir. Birinci koşul ihlal ediliyor."},
+    {code:`public final class D {
+    private final int[] data;
+    public D(int[] d) { data = d.clone(); }
+    public int get(int i) { return data[i]; }
+}`,opts,ans:0,ex:"Yapıcı diziyi <b>kopyalıyor</b> ve dizi referansı hiçbir zaman dışarı verilmiyor. Dizinin içeriği <code>int</code> olduğu için sığ kopya yeterli.",out:"int[] src = {1, 2, 3};\nD d = new D(src);\nsrc[0] = 99;\nd.get(0) → 1"},
+    {code:`public final class E {
+    private final int[] data;
+    public E(int[] d) { data = d; }
+    public int get(int i) { return data[i]; }
+}`,opts,ans:1,ex:"Sinsi durum: getter referans sızdırmıyor, ama yapıcı dışarıdan gelen diziyi <b>kopyalamadan</b> saklıyor. Diziyi oluşturan kod referansı hâlâ elinde tuttuğu için içeriği değiştirebilir.",out:"int[] src = {1, 2, 3};\nE e = new E(src);\nsrc[0] = 99;\ne.get(0) → 99"},
+  ]);
+})();
+
+/* =========================================================
+   12. Kapsam gezgini
+   ========================================================= */
+(function(){
+  // Kod satırları; kullanımlar [[ad#id]] ile işaretli
+  const SRC=[
+    "public class Scope {",
+    "    private int x = 10;",
+    "    private static int count = 0;",
+    "",
+    "    public void m(int a) {",
+    "        int y = [[a#a]] + [[x#fx]];",
+    "        for (int i = 0; [[i#i]] < 3; [[i#i]]++) {",
+    "            int z = [[i#i]] * [[y#y]];",
+    "            [[count#count]] += [[z#z]];",
+    "        }",
+    "        int x = 5;",
+    "        System.out.println([[x#lx]] + this.[[x#fx]]);",
+    "        System.out.println(\"y = \" + [[y#y]] + \", count = \" + [[count#count]] + \", w = \" + [[w#w]]);",
+    "    }",
+    "",
+    "    public int getX() { return [[x#fx]]; }",
+    "    private double w = 1.5;",
+    "}",
+  ];
+  // satırlar 0 tabanlı
+  const D={
+    fx:{label:"x",kind:"örnek değişkeni",decl:1,from:0,to:17,shadow:[10,11,12],msg:"Örnek değişkeni <code>x</code>: kapsamı <b>tüm sınıftır</b>. Satır 11–13'te aynı adlı yerel <code>x</code> onu gölgeler. O satırlarda alana yalnızca <code>this.x</code> ile erişilir."},
+    count:{label:"count",kind:"static değişken",decl:2,from:0,to:17,msg:"Static değişken <code>count</code>: kapsamı tüm sınıftır. Tüm nesnelerce paylaşılır."},
+    w:{label:"w",kind:"örnek değişkeni",decl:16,from:0,to:17,msg:"<code>w</code> sınıfın <b>sonunda</b> bildirilmiş, ama satır 13'teki metotta kullanılabiliyor. Veri alanlarının kapsamı bildirim yerinden bağımsızdır."},
+    a:{label:"a",kind:"parametre",decl:4,from:4,to:13,msg:"Parametre <code>a</code>: kapsamı metodun tüm gövdesidir (satır 5–14)."},
+    y:{label:"y",kind:"yerel",decl:5,from:5,to:13,msg:"Yerel <code>y</code>: bildirildiği satır 6'dan metodun sonuna (satır 14) kadar geçerlidir. Döngü bloğunun içinde de görünür."},
+    i:{label:"i",kind:"for değişkeni",decl:6,from:6,to:9,msg:"<code>i</code> for başlığında bildirilmiş: yalnızca döngü içinde (satır 7–10) geçerlidir. Satır 11'de <code>i</code> kullanılsaydı: <code>error: cannot find symbol</code>."},
+    z:{label:"z",kind:"yerel (blok)",decl:7,from:7,to:9,msg:"<code>z</code>, for bloğunun içinde bildirilmiş: satır 8–10 arasında geçerlidir. Her turda yeniden oluşur."},
+    lx:{label:"x",kind:"yerel",decl:10,from:10,to:13,msg:"Yerel <code>x</code> (değeri 5): satır 11'den metodun sonuna kadar geçerlidir ve bu aralıkta alan <code>x</code>'i gölgeler."},
+  };
+  let selD=null, selU=null;
+  // Türkçe bulunma eki: 1'de, 3'te, 6'da, 10'da ...
+  const suf=n=>{ const t={0:"da",1:"de",2:"de",3:"te",4:"te",5:"te",6:"da",7:"de",8:"de",9:"da"}; const d=n%10; if(d===0){ const tens={1:"da",2:"de",3:"da",4:"ta",5:"de",6:"ta",7:"te",8:"de",9:"da"}; return tens[Math.floor(n/10)%10]||"da"; } return t[d]; };
+  function render(){
+    $("#scCode").innerHTML = SRC.map((t,k)=>{
+      let html=esc(t).replace(/\[\[(\w+)#(\w+)\]\]/g,(m,name,id)=>`<span class="u" data-ref="${id}">${name}</span>`);
+      let cls="";
+      if(selD){ const d=D[selD]; if(k===d.decl) cls="decl"; else if(d.shadow&&d.shadow.includes(k)) cls="sh"; else if(k>=d.from&&k<=d.to) cls="in"; }
+      return `<div class="${cls}" data-l="${k}"><span class="ln">${k+1}</span>${html}</div>`;
+    }).join("");
+    let uidx=0;
+    $$("#scCode .u").forEach(u=>{ const idx=uidx++; u.dataset.idx=idx; if(selU===idx) u.classList.add("on");
+      u.onclick=()=>{ selU=idx; selD=u.dataset.ref; render(); const d=D[selD];
+        const line=+u.closest("div").dataset.l+1;
+        $("#scMsg").className="msg ok";
+        $("#scMsg").innerHTML=`Satır ${line}'${suf(line)}ki <code>${esc(u.textContent)}</code> → <b>satır ${d.decl+1}</b>'${suf(d.decl+1)} bildirilen <b>${d.kind}</b> <code>${d.label}</code>. `+(selD==="fx"&&line===12?"(<code>this.x</code> yazıldığı için yerel x atlanıp alana gidildi.)":"")+(selD==="fx"&&line===6?"(Henüz yerel x bildirilmediği için alan kullanılır: 10.)":""); }; });
+    $$("#scChips button").forEach(b=>b.classList.toggle("on",b.dataset.d===selD));
+  }
+  Object.entries(D).forEach(([id,d])=>{ const b=document.createElement("button"); b.dataset.d=id; b.innerHTML=`${d.label}<span class="k">${d.kind}</span>`;
+    b.onclick=()=>{ selD=id; selU=null; render(); $("#scMsg").className="msg"; $("#scMsg").innerHTML=d.msg; }; $("#scChips").appendChild(b); });
+  render();
+
+  cardQuiz($("#scopeQ"),[
+    {code:`public class E1 {
+    private int i = j + 1;
+    private int j = 1;
+}`,opts:["Derlenir","Derlenmez"],ans:1,ex:"Veri alanlarının kapsamı tüm sınıftır, ama bir alanın <b>ilk değer ifadesi</b> kendisinden sonra bildirilen alana başvuramaz.",err:"error: illegal forward reference"},
+    {code:`void m() {
+    int i = 1;
+    for (int i = 0; i < 3; i++) { }
+}`,opts:["Derlenir","Derlenmez"],ans:1,ex:"Aynı ad, iç içe bloklarda iki kez yerel değişken olarak bildirilemez. Dış <code>i</code>'nin kapsamı for bloğunu da kapsar.",err:"error: variable i is already defined in method m()"},
+    {code:`void m() {
+    for (int i = 0; i < 3; i++) { }
+    System.out.println(i);
+}`,opts:["Derlenir","Derlenmez"],ans:1,ex:"for değişkeninin kapsamı döngüyle sınırlıdır.",err:"error: cannot find symbol"},
+    {code:`void m() {
+    for (int i = 0; i < 3; i++) { }
+    for (int i = 0; i < 3; i++) { }
+    { int k = 1; }
+    { int k = 2; }
+}`,opts:["Derlenir","Derlenmez"],ans:0,ex:"Kapsamları <b>çakışmayan</b> (ardışık) bloklarda aynı ad yeniden kullanılabilir."},
+  ]);
+})();
+
+/* =========================================================
+   13. this
+   ========================================================= */
+(function(){
+  // aynı metot, farklı this
+  const code=[
+    "Circle c1 = new Circle(1);",
+    "Circle c2 = new Circle(2);",
+    "c1.setRadius(5);",
+    "c2.setRadius(8);",
+    "",
+    "public void setRadius(double radius) {",
+    "    this.radius = radius;",
+    "}",
+  ];
+  const st=[]; let r={o1:1,o2:2};
+  const H=(hl,hf)=>[circ("o1",r.o1,{hl:hl==="o1",hlf:hl==="o1"&&hf?["radius"]:[]}),circ("o2",r.o2,{hl:hl==="o2",hlf:hl==="o2"&&hf?["radius"]:[]})];
+  const M=(act,h)=>({name:"main",act,vars:[{n:"c1",t:"Circle",v:ref("o1"),hl:h==="c1"},{n:"c2",t:"Circle",v:ref("o2"),hl:h==="c2"}]});
+  const SR=(obj,val,h)=>({name:"setRadius",act:true,vars:[{n:"this",t:"Circle",v:ref(obj),hl:h==="this"},{n:"radius",t:"double",v:jd(val),hl:h==="radius"}]});
+  st.push({line:[0,1],msg:"İki daire oluşturuldu.",st:{frames:[M(true)],heap:H()},out:[]});
+  st.push({line:[2,5],msg:"<code>c1.setRadius(5)</code>: çerçeveye gizli bir <code>this</code> parametresi eklendi. Bu parametre, metodun çağrıldığı nesneyi, yani <b>c1'in gösterdiği nesneyi</b> tutuyor.",st:{frames:[M(false,"c1"),SR("o1",5,"this")],heap:H("o1")},out:[]});
+  r.o1=5; st.push({line:6,msg:"<code>this.radius = radius</code> → #1'in alanı 5.0 oldu. Sağdaki <code>radius</code> parametredir, soldaki <code>this.radius</code> alandır.",st:{frames:[M(false),SR("o1",5,"this")],heap:H("o1",1)},out:[]});
+  st.push({line:[3,5],msg:"<code>c2.setRadius(8)</code>: <b>aynı metot kodu</b>, ama bu kez <code>this</code> = c2'nin nesnesi.",st:{frames:[M(false,"c2"),SR("o2",8,"this")],heap:H("o2")},out:[]});
+  r.o2=8; st.push({line:6,msg:"#2'nin alanı 8.0 oldu. Metot hangi nesneyi değiştireceğini <code>this</code> sayesinde bilir.",st:{frames:[M(false),SR("o2",8,"this")],heap:H("o2",1)},out:[]});
+  st.push({line:-1,msg:"Metot döndü, <code>this</code> ile birlikte çerçeve kapandı.",kind:"ok",st:{frames:[M(true)],heap:H()},out:[]});
+  makeStepper($("#stepThis"),{code,steps:st});
+
+  // gizlenen alan
+  function hidden(v){
+    const body = v===0 ? "    radius = radius;          // ?!" : "    this.radius = radius;";
+    const code=["Circle c = new Circle(1);","c.setRadius(5);","System.out.println(c.getRadius());","","public void setRadius(double radius) {",body,"}"];
+    const steps=[]; let rr=1;
+    const H=(hl)=>[circ("o1",rr,{hl:hl===1,hlf:hl===1?["radius"]:[]})];
+    const M=(act)=>({name:"main",act,vars:[{n:"c",t:"Circle",v:ref("o1")}]});
+    const F=(val,h)=>({name:"setRadius",act:true,vars:[{n:"this",t:"Circle",v:ref("o1")},{n:"radius",t:"double",v:jd(val),hl:h}]});
+    steps.push({line:0,msg:"radius = 1.0 olan bir daire.",st:{frames:[M(true)],heap:H()},out:[]});
+    steps.push({line:[1,4],msg:"setRadius(5) çağrıldı. Parametrenin adı <code>radius</code> ve bu ad metot içinde alanı <b>gizler</b>.",st:{frames:[M(false),F(5,1)],heap:H()},out:[]});
+    if(v===0){
+      steps.push({line:5,msg:"<code>radius = radius</code>: iki taraftaki ad da <b>parametreyi</b> gösteriyor. Parametre kendine atandı, alana hiç dokunulmadı. Derleyici bunu hata olarak görmez.",kind:"err",st:{frames:[M(false),F(5,1)],heap:H()},out:[]});
+      steps.push({line:2,msg:"Sonuç: <b>1.0</b>. Setter sessizce hiçbir şey yapmadı.",kind:"err",st:{frames:[M(true)],heap:H()},out:["1.0"]});
+    } else {
+      rr=5; steps.push({line:5,msg:"<code>this.radius</code> nesnenin alanı, sağdaki <code>radius</code> parametre. Alan 5.0 oldu.",kind:"ok",st:{frames:[M(false),F(5)],heap:H(1)},out:[]});
+      steps.push({line:2,msg:"Sonuç: <b>5.0</b>.",kind:"ok",st:{frames:[M(true)],heap:H()},out:["5.0"]});
+    }
+    return {code,steps};
+  }
+  const hs=makeStepper($("#stepHidden"),hidden(0));
+  $$("#hidMode button").forEach(b=>b.onclick=()=>{ $$("#hidMode button").forEach(x=>x.classList.toggle("on",x===b)); hs.load(hidden(+b.dataset.v)); });
+  window.__hidden=v=>{ const p=hidden(v); return p.steps[p.steps.length-1].out.join(""); };
+
+  // zincirleme
+  let segs=[], rad=1, out=[];
+  function drawCh(){
+    $("#chExpr").innerHTML="c"+segs.map(s=>`<span class="seg">${esc(s)}</span>`).join("")+";";
+    $("#chOut").textContent=out.join("\n");
+  }
+  function reset(){ segs=[]; rad=1; out=["Circle c = new Circle();   // c → #1, radius = 1.0"]; drawCh(); }
+  const OPS={set2:[".setRadius(2)",()=>2],set5:[".setRadius(5)",()=>5],g3:[".grow(3)",r=>r*3],g05:[".grow(0.5)",r=>r*0.5]};
+  $$("[data-ch]").forEach(b=>b.onclick=()=>{
+    if(segs.length>=6){ out.push("// (en fazla 6 çağrı)"); drawCh(); return; }
+    const [txt,f]=OPS[b.dataset.ch]; rad=f(rad); segs.push(txt);
+    out.push(`${txt.padEnd(14)} → this döndü: #1 (aynı nesne), radius = ${jd(rad)}`); drawCh();
+  });
+  $("#chReset").onclick=reset; reset();
+  window.__chain=()=>{ reset(); $('[data-ch=set2]').click(); $('[data-ch=g3]').click(); return jd(rad); };
+})();
+
+/* =========================================================
+   14. Sınav
+   ========================================================= */
+(function(){
+  const Q=[
+   ["<code>Circle[] arr = new Circle[5];</code> çalıştıktan sonra öbekte kaç <b>Circle</b> nesnesi vardır?",["5","0","1","Derleme hatası"],1,"Yalnızca 5 referanslık dizi nesnesi oluşur. Elemanların hepsi <code>null</code>'dır."],
+   ["<code>Circle[] arr = new Circle[3]; arr[0].getArea();</code> ne olur?",["0.0 döner","Derleme hatası","NullPointerException","ArrayIndexOutOfBoundsException"],2,"arr[0] null'dır. Java 21 mesajı: <code>Cannot invoke \"Circle.getArea()\" because \"arr[0]\" is null</code>."],
+   ["<code>Circle[] c = a.clone(); c[0].setRadius(9);</code> sonrası <code>a[0].getRadius()</code> nedir?",["Eski değer","9.0","Derleme hatası","NullPointerException"],1,"clone() sığ kopya yapar. c[0] ve a[0] aynı nesneyi gösterir."],
+   ["Değiştirilemez bir sınıf için hangisi <b>yeterli değildir</b>?",["Tüm alanların private olması","Setter olmaması","Değiştirilebilir alanlara referans döndürmemesi","Tüm alanları final yapmak (tek başına)"],3,"<code>final</code>, gösterilen nesnenin içeriğini korumaz. Örneğin <code>final Date</code> alanı getter ile sızdırılırsa içeriği değiştirilebilir."],
+   ["<code>String s = \"ab\"; s.toUpperCase(); System.out.println(s);</code> çıktısı nedir?",["AB","ab","null","Derleme hatası"],1,"String değiştirilemez. toUpperCase() yeni bir nesne döndürür, ama dönen değer kullanılmadığı için kaybolur."],
+   ["Sınıfın en sonunda bildirilen <code>private double w;</code> alanı, sınıfın başındaki bir metotta kullanılabilir mi?",["Hayır, önce bildirilmeli","Evet, veri alanlarının kapsamı tüm sınıftır","Yalnızca static ise","Yalnızca this.w ile"],1,"Metot gövdelerinde sıra önemli değildir. İstisna: alan ilk değer ifadelerinde ileriye dönük başvuru (illegal forward reference)."],
+   ["Alan <code>x = 0</code> iken metot içinde <code>int x = 1; System.out.println(x);</code> ne yazdırır?",["0","1","Derleme hatası","01"],1,"Yerel değişken alanı gölgeler. Alana erişmek için <code>this.x</code> gerekir."],
+   ["<code>public void setRadius(double radius) { radius = radius; }</code> için doğru olan hangisi?",["Derleme hatası verir","Alanı doğru günceller","Parametreyi kendisine atar; alan değişmez","NullPointerException fırlatır"],2,"Her iki <code>radius</code> da parametredir. Doğrusu <code>this.radius = radius;</code>."],
+   ["Static bir metotta <code>this</code> kullanılırsa ne olur?",["Sınıfı gösterir","null olur","Derleme hatası","İlk oluşturulan nesneyi gösterir"],2,"Static metot bir nesneye bağlı değildir: <code>non-static variable this cannot be referenced from a static context</code>."],
+   ["JDK 21 ile derlenen bir yapıcıda <code>System.out.println(\"x\"); this(1.0);</code> yazılırsa ne olur?",["Derlenir","Derleme hatası: this(...) ilk ifade olmalı","Çalışma zamanı hatası","Sonsuz özyineleme"],1,"JDK 21'de <code>call to this must be first statement in constructor</code> hatası verir. JDK 25'te (JEP 513) nesneye dokunmayan ifadelere izin verilir."],
+  ];
+  const box=$("#quiz"); let score=0, ans=0;
+  Q.forEach((q,qi)=>{
+    const d=document.createElement("div"); d.className="q";
+    d.innerHTML=`<div><span class="qnum">${qi+1}.</span>${q[0]}</div><div class="opts"></div><div class="fb"></div>`;
+    const o=d.querySelector(".opts"), fb=d.querySelector(".fb");
+    q[1].forEach((t,ti)=>{ const b=document.createElement("button"); b.textContent=t;
+      b.onclick=()=>{ if(d.dataset.done) return; d.dataset.done=1; ans++;
+        o.querySelectorAll("button").forEach((x,xi)=>{ if(xi===q[2]) x.classList.add("right"); x.disabled=true; x.style.opacity=1; });
+        if(ti===q[2]){score++; fb.className="fb show good"; fb.innerHTML="<b>Doğru.</b> "+q[3];} else { b.classList.add("wrong"); fb.className="fb show bad"; fb.innerHTML="<b>Yanlış.</b> "+q[3]; }
+        $("#quizScore").textContent=`Puan: ${score} / ${ans} (toplam ${Q.length} soru)`; };
+      o.appendChild(b); });
+    box.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
